@@ -1,4 +1,5 @@
 import { distanceMeters, type LngLat } from "./geo.ts";
+import { MinHeap } from "./minHeap.ts";
 import { pickIndex, type Random } from "./random.ts";
 
 export interface RoadGraph {
@@ -68,4 +69,33 @@ export function randomWalk(graph: RoadGraph, start: number, targetMeters: number
   }
 
   return path;
+}
+
+export function shortestPath(graph: RoadGraph, from: number, to: number): LngLat[] | undefined {
+  const distances = new Map<number, number>([[from, 0]]);
+  const previous = new Map<number, number>();
+  const queue = new MinHeap();
+  queue.push({ priority: 0, value: from });
+  while (queue.size > 0) {
+    const { priority, value: current } = queue.pop() as { priority: number; value: number };
+    if (current === to) return tracePath(graph, previous, to);
+    if (priority > (distances.get(current) ?? Number.POSITIVE_INFINITY)) continue;
+    for (const next of graph.neighbors[current] ?? []) {
+      const step = distanceMeters(graph.positions[current] as LngLat, graph.positions[next] as LngLat);
+      const candidate = priority + step;
+      if (candidate >= (distances.get(next) ?? Number.POSITIVE_INFINITY)) continue;
+      distances.set(next, candidate);
+      previous.set(next, current);
+      queue.push({ priority: candidate, value: next });
+    }
+  }
+  return undefined;
+}
+
+function tracePath(graph: RoadGraph, previous: ReadonlyMap<number, number>, end: number): LngLat[] {
+  const path: LngLat[] = [];
+  for (let vertex: number | undefined = end; vertex !== undefined; vertex = previous.get(vertex)) {
+    path.push(graph.positions[vertex] as LngLat);
+  }
+  return path.reverse();
 }

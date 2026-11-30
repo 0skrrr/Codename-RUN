@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CONTROL_GROUPS, DEFAULT_SETTINGS, sanitizeSettings } from "../src/lab/settings.ts";
+import { CONTROL_GROUPS, DEFAULT_SETTINGS, sanitizeSettings, tradeRouteResolution } from "../src/lab/settings.ts";
 
 describe("sanitizeSettings", () => {
   it("returns the defaults for anything that is not an object", () => {
@@ -46,5 +46,24 @@ describe("sanitizeSettings", () => {
     const keys = CONTROL_GROUPS.flatMap((group) => group.controls.map((control) => control.key));
 
     assert.equal(new Set(keys).size, keys.length);
+  });
+});
+
+describe("tradeRouteResolution", () => {
+  it("uses the hex grid size while trade routes follow the grid", () => {
+    const settings = { ...DEFAULT_SETTINGS, "hexGrid.resolution": 9, "tradeRoutes.hexResolution": 12 };
+
+    assert.equal(tradeRouteResolution(settings), 9);
+  });
+
+  it("uses its own size once trade routes stop following the grid", () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      "hexGrid.resolution": 9,
+      "tradeRoutes.hexFollowsGrid": false,
+      "tradeRoutes.hexResolution": 12,
+    };
+
+    assert.equal(tradeRouteResolution(settings), 12);
   });
 });

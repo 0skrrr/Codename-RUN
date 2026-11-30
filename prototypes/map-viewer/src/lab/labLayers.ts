@@ -7,6 +7,7 @@ import type {
 import { BASE_MAP_PALETTES } from "../basemapPalettes.ts";
 import { themePaint } from "../mapStyle.ts";
 import { featureCollection, type LabFeatureCollection } from "./geo.ts";
+import { addResourceIcons } from "./resourceIcons.ts";
 import type { Settings } from "./settings.ts";
 
 export const LAB_SOURCES = {
@@ -37,9 +38,8 @@ const LAYER = {
 
 const BUILDINGS_SOURCE = "osm-buildings";
 const BUILDINGS_MIN_ZOOM = 13;
-const PACKET_STROKE_COLOR = "#ffffff";
+const PACKET_SIZE_FOR_FULL_ICON = 4;
 const RUN_CELL_OPACITY_FACTOR = 0.5;
-const TRADE_CELL_OPACITY = 0.55;
 const MIN_TRADE_EXTRUSION_FACTOR = 0.1;
 const DASHED_LINE: [number, number] = [2, 1.5];
 const SOLID_LINE: [number, number] = [1, 0];
@@ -50,7 +50,10 @@ const BASE_OPACITY_PROPERTIES: Readonly<Record<string, "fill-opacity" | "line-op
 
 const SHARE: ExpressionSpecification = ["get", "share"];
 
+export const TRADE_ROUTE_LAYERS: readonly string[] = [LAYER.tradeLine, LAYER.tradeCells, LAYER.tradeExtrusion];
+
 export function addLabLayers(map: MapLibreMap): void {
+  addResourceIcons(map);
   for (const source of Object.values(LAB_SOURCES)) {
     map.addSource(source, { type: "geojson", data: featureCollection([]) });
   }
@@ -145,9 +148,11 @@ function applyTradeRoutes(map: MapLibreMap, settings: Settings, extruded: boolea
   map.setPaintProperty(LAYER.tradeLine, "line-color", color);
   map.setPaintProperty(LAYER.tradeCells, "fill-color", color);
   map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-color", color);
-  map.setPaintProperty(LAYER.packets, "circle-color", color);
   map.setPaintProperty(LAYER.tradeLine, "line-width", tradeWidth(settings));
-  map.setPaintProperty(LAYER.packets, "circle-radius", settings["tradeRoutes.packetSize"]);
+  map.setPaintProperty(LAYER.tradeLine, "line-opacity", settings["tradeRoutes.opacity"]);
+  map.setPaintProperty(LAYER.tradeCells, "fill-opacity", settings["tradeRoutes.opacity"]);
+  map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-opacity", settings["tradeRoutes.opacity"]);
+  map.setLayoutProperty(LAYER.packets, "icon-size", settings["tradeRoutes.packetSize"] / PACKET_SIZE_FOR_FULL_ICON);
   map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-height", [
     "*",
     settings["tradeRoutes.maxHeight"],
@@ -193,11 +198,16 @@ function labLayerSpecifications(hasBuildings: boolean): LayerSpecification[] {
     },
     { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": color } },
     { id: LAYER.runCells, type: "fill", source: LAB_SOURCES.runCells, paint: { "fill-color": color } },
-    { id: LAYER.tradeCells, type: "fill", source: LAB_SOURCES.tradeCells, paint: { "fill-opacity": TRADE_CELL_OPACITY } },
+    { id: LAYER.tradeCells, type: "fill", source: LAB_SOURCES.tradeCells, paint: {} },
     { id: LAYER.tradeExtrusion, type: "fill-extrusion", source: LAB_SOURCES.tradeCells, paint: { "fill-extrusion-base": 0 } },
     { id: LAYER.tradeLine, type: "line", source: LAB_SOURCES.tradeLines, layout: { "line-cap": "round", "line-join": "round" }, paint: {} },
     { id: LAYER.runLine, type: "line", source: LAB_SOURCES.runLines, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color } },
-    { id: LAYER.packets, type: "circle", source: LAB_SOURCES.packets, paint: { "circle-stroke-color": PACKET_STROKE_COLOR, "circle-stroke-width": 1 } },
+    {
+      id: LAYER.packets,
+      type: "symbol",
+      source: LAB_SOURCES.packets,
+      layout: { "icon-image": ["get", "resource"], "icon-allow-overlap": true, "icon-ignore-placement": true },
+    },
   ];
   if (!hasBuildings) return layers;
   return [

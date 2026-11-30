@@ -42,6 +42,9 @@ export interface Settings {
   "runs.dashed": boolean;
   "tradeRoutes.enabled": boolean;
   "tradeRoutes.style": (typeof TRADE_STYLES)[number];
+  "tradeRoutes.hexFollowsGrid": boolean;
+  "tradeRoutes.hexResolution": number;
+  "tradeRoutes.opacity": number;
   "tradeRoutes.widthMode": (typeof TRADE_WIDTH_MODES)[number];
   "tradeRoutes.minWidth": number;
   "tradeRoutes.maxWidth": number;
@@ -101,7 +104,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "territory.heightByPlayer": false,
   "simplify.enabled": true,
   "simplify.minHexPixels": 14,
-  "simplify.rule": "mostOfClaimed",
+  "simplify.rule": "majorityOfArea",
   "simplify.minShare": 0,
   "simplify.fadeByShare": true,
   "simplify.gridFollows": true,
@@ -112,6 +115,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "runs.dashed": false,
   "tradeRoutes.enabled": true,
   "tradeRoutes.style": "line",
+  "tradeRoutes.hexFollowsGrid": true,
+  "tradeRoutes.hexResolution": 11,
+  "tradeRoutes.opacity": 0.6,
   "tradeRoutes.widthMode": "bandwidth",
   "tradeRoutes.minWidth": 2,
   "tradeRoutes.maxWidth": 12,
@@ -200,6 +206,9 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
     controls: [
       { key: "tradeRoutes.enabled", kind: "toggle" },
       { key: "tradeRoutes.style", kind: "choice", options: TRADE_STYLES },
+      { key: "tradeRoutes.hexFollowsGrid", kind: "toggle" },
+      { key: "tradeRoutes.hexResolution", kind: "range", min: 7, max: 13, step: 1 },
+      { key: "tradeRoutes.opacity", kind: "range", min: 0, max: 1, step: 0.05 },
       { key: "tradeRoutes.widthMode", kind: "choice", options: TRADE_WIDTH_MODES },
       { key: "tradeRoutes.minWidth", kind: "range", min: 0.5, max: 20, step: 0.5, unit: "px" },
       { key: "tradeRoutes.maxWidth", kind: "range", min: 1, max: 40, step: 0.5, unit: "px" },
@@ -260,4 +269,8 @@ function isValidHiddenNumber(key: SettingKey, value: unknown): boolean {
   const limits = HIDDEN_NUMBER_LIMITS[key];
   if (!limits || typeof value !== "number" || !Number.isFinite(value)) return false;
   return value >= limits[0] && value <= limits[1];
+}
+
+export function tradeRouteResolution(settings: Settings): number {
+  return settings["tradeRoutes.hexFollowsGrid"] ? settings["hexGrid.resolution"] : settings["tradeRoutes.hexResolution"];
 }

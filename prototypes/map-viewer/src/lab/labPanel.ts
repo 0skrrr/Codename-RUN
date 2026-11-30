@@ -61,6 +61,9 @@ export function createLabPanel(container: HTMLElement, handlers: LabPanelHandler
           area: Math.round(labInfo.hexAreaSquareMeters),
         }),
       ];
+      if (labInfo.tradeHexEdgeMeters !== undefined) {
+        lines.push(t("lab.info.tradeHexSize", { edge: Math.round(labInfo.tradeHexEdgeMeters * 10) / 10 }));
+      }
       if (labInfo.simplifiedResolution !== undefined) {
         lines.push(
           t("lab.info.simplified", {

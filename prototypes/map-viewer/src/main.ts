@@ -21,6 +21,7 @@ import { currentLanguage, t } from "./i18n.ts";
 import { BASE_STYLE, sourceId, STYLE_LAYERS } from "./mapStyle.ts";
 import { createLab, type LabController } from "./lab/labController.ts";
 import { createLabPanel } from "./lab/labPanel.ts";
+import { showTradeRoutePopup } from "./lab/tradeRoutePopup.ts";
 import { loadLastUsedSettings, saveLastUsedSettings } from "./lab/presetStorage.ts";
 import { DEFAULT_SETTINGS, type SettingKey, type Settings } from "./lab/settings.ts";
 import { createPanel, type InspectedFeature, type Panel } from "./panel.ts";
@@ -71,13 +72,23 @@ function showMap(manifest: DatasetManifest, sidePanel: Panel): void {
     }
     sidePanel.showLayers(manifest, (layer, visible) => setLayerVisibility(map, layer, visible));
     const roads = manifest.layers.find((layer) => layer.name === "roads");
-    void startLab(map, roads ? layerUrl(manifest.name, roads) : undefined, initialSettings);
+    void startLab(map, roads ? layerUrl(manifest.name, roads) : undefined, initialSettings).then((created) => {
+      lab = created;
+    });
   });
 
-  map.on("click", (event: MapMouseEvent) => sidePanel.showFeature(inspectAt(map, event)));
+  let lab: LabController | undefined;
+  map.on("click", (event: MapMouseEvent) => {
+    const tradeRoute = lab?.tradeRouteAt(event.point);
+    if (tradeRoute) {
+      showTradeRoutePopup(map, event.lngLat, tradeRoute);
+      return;
+    }
+    sidePanel.showFeature(inspectAt(map, event));
+  });
 }
 
-async function startLab(map: MapLibreMap, roadsUrl: string | undefined, initialSettings: Settings): Promise<void> {
+async function startLab(map: MapLibreMap, roadsUrl: string | undefined, initialSettings: Settings): Promise<LabController> {
   let settings = initialSettings;
   let lab: LabController | undefined;
   const labPanel = createLabPanel(requiredElement("panel"), {
@@ -104,6 +115,7 @@ async function startLab(map: MapLibreMap, roadsUrl: string | undefined, initialS
   };
   labPanel.render(settings);
   lab = await createLab(map, roadsUrl, settings, BASE_LAYER_IDS, (info) => labPanel.showInfo(info));
+  return lab;
 }
 
 function startPosition(

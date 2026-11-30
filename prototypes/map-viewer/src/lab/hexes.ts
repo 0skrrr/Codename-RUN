@@ -85,7 +85,7 @@ export function aggregateOwnership(
   owners: ReadonlyMap<string, number>,
   resolution: number,
   minShare: number,
-  rule: AggregationRule = "mostOfClaimed",
+  rule: AggregationRule = "majorityOfArea",
 ): Map<string, OwnedCell> {
   let childResolution = resolution;
   for (const cell of owners.keys()) childResolution = Math.max(childResolution, getResolution(cell));
@@ -106,8 +106,8 @@ export function aggregateOwnership(
     if (rule !== "mostOfClaimed") {
       const area = cellToChildrenSize(parent, childResolution);
       const share = owned / area;
-      const decisive = rule === "majorityOfArea" ? share : total / area;
-      if (decisive > AREA_MAJORITY) aggregated.set(parent, { playerId, share });
+      const isDecisive = rule === "majorityOfArea" ? share >= AREA_MAJORITY : total / area > AREA_MAJORITY;
+      if (isDecisive) aggregated.set(parent, { playerId, share });
       continue;
     }
     const share = owned / total;
@@ -175,7 +175,7 @@ export function tradeRouteFeatures(
   const lines: LabFeature[] = [];
   const cells: LabFeature[] = [];
   for (const route of routes) {
-    const properties = { bandwidth: route.bandwidth, share: route.bandwidthShare };
+    const properties = { routeId: route.id, bandwidth: route.bandwidth, share: route.bandwidthShare };
     lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: route.path }, properties });
     for (const cell of new Set(pathCells(route.path, resolution))) cells.push(cellFeature(cell, properties));
   }

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { cumulativeDistances, distanceMeters, pointAlongPath, type LngLat } from "../src/lab/geo.ts";
 import { seededRandom } from "../src/lab/random.ts";
-import { buildRoadGraph, randomWalk } from "../src/lab/roadGraph.ts";
-import { generateScenario, playerColor } from "../src/lab/scenario.ts";
+import { buildRoadGraph, randomWalk, shortestPath } from "../src/lab/roadGraph.ts";
+import { generateScenario, playerColor, usedBandwidth, YOUR_PLAYER_ID } from "../src/lab/scenario.ts";
 
 const CENTER: LngLat = [17.6667, 49.2265];
 const STEP = 0.001;
@@ -61,6 +61,20 @@ describe("randomWalk", () => {
   });
 });
 
+describe("shortestPath", () => {
+  it("follows the streets the shortest way between two points", () => {
+    const from = graph.positions.findIndex(([longitude, latitude]) => longitude === CENTER[0] && latitude === CENTER[1]);
+    const to = graph.positions.findIndex(
+      ([longitude, latitude]) => longitude === CENTER[0] + 3 * STEP && latitude === CENTER[1] + 2 * STEP,
+    );
+    const path = shortestPath(graph, from, to) ?? [];
+
+    assert.equal(path.length, 6);
+    assert.deepEqual(path[0], graph.positions[from]);
+    assert.deepEqual(path.at(-1), graph.positions[to]);
+  });
+});
+
 describe("generateScenario", () => {
   const options = { seed: 5, players: 3, runsPerPlayer: 2, runLengthMeters: 1_000, tradeRoutes: 2 };
 
@@ -75,8 +89,28 @@ describe("generateScenario", () => {
     assert.equal(scenario.runs.length, 6);
     assert.equal(scenario.tradeRoutes.length, 2);
     for (const route of scenario.tradeRoutes) {
-      assert.ok(route.bandwidth >= 10 && route.bandwidth <= 1_000);
+      assert.ok(route.bandwidth >= 100_000 && route.bandwidth <= 2_000_000);
       assert.ok(route.bandwidthShare >= 0 && route.bandwidthShare <= 1);
+    }
+  });
+
+  it("sends shipments of tens of thousands that never use more than the route's capacity", () => {
+    const scenario = generateScenario(graph, { ...options, tradeRoutes: 12 });
+
+    for (const route of scenario.tradeRoutes) {
+      assert.ok(route.shipments.every((shipment) => shipment.amount >= 10_000 && shipment.amount <= 90_000));
+      assert.ok(route.shipments.length === 1 || usedBandwidth(route) <= route.bandwidth);
+      assert.equal(route.shipments[0]?.ownerId, YOUR_PLAYER_ID);
+    }
+  });
+
+  it("makes every trade route start and end at a player's home", () => {
+    const scenario = generateScenario(graph, options);
+    const homes = new Set(scenario.runs.map((run) => run.path[0]?.join(",")));
+
+    for (const route of scenario.tradeRoutes) {
+      assert.ok(homes.has(route.path[0]?.join(",")));
+      assert.ok(homes.has(route.path.at(-1)?.join(",")));
     }
   });
 });

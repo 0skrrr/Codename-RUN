@@ -11,6 +11,7 @@ import {
   gridFeatures,
   pathCells,
   territoryOwnership,
+  tradeRouteFeatures,
 } from "../src/lab/hexes.ts";
 
 const RESOLUTION = 11;
@@ -93,14 +94,14 @@ describe("aggregateOwnership", () => {
 
   it("gives a coarse hex the colour of the player owning most of it", () => {
     const owners = new Map(children.map((cell, index) => [cell, index < 30 ? 0 : 1]));
-    const aggregated = aggregateOwnership(owners, coarse, 0);
+    const aggregated = aggregateOwnership(owners, coarse, 0, "mostOfClaimed");
 
     assert.deepEqual([...aggregated.keys()], [parent]);
     assert.equal(aggregated.get(parent)?.playerId, 0);
     assert.ok(Math.abs((aggregated.get(parent)?.share ?? 0) - 30 / children.length) < 1e-9);
   });
 
-  it("with the majority rule, colours a hex only when one player owns over half its area", () => {
+  it("with the majority rule, colours a hex only when one player owns at least half its area", () => {
     const over = new Map(children.slice(0, 26).map((cell) => [cell, 0]));
     const exactlyHalfOrLess = new Map(children.slice(0, 24).map((cell) => [cell, 0]));
 
@@ -119,10 +120,16 @@ describe("aggregateOwnership", () => {
     assert.equal(aggregateOwnership(sparse, coarse, 0, "leaderOfMostlyClaimed").size, 0);
   });
 
+  it("uses the at-least-half-of-the-area rule by default", () => {
+    const minority = new Map(children.slice(0, 24).map((cell) => [cell, 0]));
+
+    assert.equal(aggregateOwnership(minority, coarse, 0).size, 0);
+  });
+
   it("leaves a coarse hex empty when nobody dominates enough", () => {
     const owners = new Map(children.map((cell, index) => [cell, index % 2]));
 
-    assert.equal(aggregateOwnership(owners, coarse, 0.6).size, 0);
+    assert.equal(aggregateOwnership(owners, coarse, 0.6, "mostOfClaimed").size, 0);
   });
 });
 
@@ -193,8 +200,18 @@ describe("fillTerritory with tiny hexes", () => {
       [fine, 0],
       [coarseNeighbourParent, 1],
     ]);
-    const aggregated = aggregateOwnership(owners, 9, 0);
+    const aggregated = aggregateOwnership(owners, 9, 0, "mostOfClaimed");
 
     assert.equal([...aggregated.values()][0]?.playerId, 1);
+  });
+});
+
+describe("tradeRouteFeatures", () => {
+  it("draws the hex chain at the requested size", () => {
+    const route = { id: 0, path: LINE, bandwidth: 100_000, bandwidthShare: 0.5, shipments: [] };
+    const small = tradeRouteFeatures([route], 12).cells.features;
+    const large = tradeRouteFeatures([route], 9).cells.features;
+
+    assert.ok(small.length > large.length * 5);
   });
 });
