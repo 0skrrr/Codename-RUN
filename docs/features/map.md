@@ -62,7 +62,7 @@ The viewer's **Hex lab** panel is for deciding how the game should look. Every v
 | Group | What you can try |
 |---|---|
 | View | Flat top-down or 2.5D raised hexes, camera tilt |
-| Base map | Map colours (standard OSM, soft *paper*, dark *night*), fade the map, 3D buildings |
+| Base map | Map colours (dark *night* by default to match the panel's Adris.dev look, standard OSM, soft *paper*), fade the map, 3D buildings |
 | Hex grid | On/off, hex size (H3 resolution 7–13, shown as edge length in metres), line colour, width, opacity |
 | Territories | Fill / border / both, border around every hex or around the whole area, opacity, border width, how far territory spreads around a run, height in 2.5D, different height per player |
 | Zoomed-out view | Simplify into bigger hexes when zoomed out, smallest hex size on screen, minimum dominance to colour a hex, fade contested areas, grid follows the simplified size |
@@ -108,3 +108,6 @@ Every loaded or imported value is checked against the setting's allowed range or
 
 ### Adding a new option
 Add a key to `Settings`, a default to `DEFAULT_SETTINGS` and a control to `CONTROL_GROUPS` in `prototypes/map-viewer/src/lab/settings.ts`, apply it in `labLayers.ts`, and add the label to `locales/en.json` and `locales/cs.json`. The panel, saving and validation pick it up automatically; a test fails if a label is missing.
+
+### Player colours
+Players get soft pastel colours (the first eight fixed, the rest spread around the colour wheel at 70% saturation, 78% lightness). They glow against the dark *night* map and the Adris.dev panel without fighting the red accent, and they stay readable through the semi-transparent territory fill.

@@ -85,7 +85,7 @@ export const ZLIN_CITY_CENTER = { longitude: 17.6667, latitude: 49.2265 } as con
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "view.mode": "flat",
   "view.pitch": 0,
-  "baseMap.theme": "standard",
+  "baseMap.theme": "night",
   "baseMap.opacity": 1,
   "baseMap.extrudeBuildings": false,
   "baseMap.buildingHeight": 12,

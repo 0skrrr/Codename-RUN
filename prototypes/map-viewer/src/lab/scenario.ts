@@ -47,19 +47,19 @@ export interface ScenarioOptions {
 }
 
 export const PLAYER_COLORS = [
-  "#e63946",
-  "#1d70b8",
-  "#2a9d8f",
-  "#f4a261",
-  "#8338ec",
-  "#ffbe0b",
-  "#06d6a0",
-  "#ff006e",
+  "#f4a3a8",
+  "#9cc3ef",
+  "#9fdcc8",
+  "#f8c99b",
+  "#c6b3f5",
+  "#f6e19a",
+  "#a8e6a1",
+  "#f5b0d3",
 ] as const;
 
 const GOLDEN_ANGLE_DEGREES = 137.508;
-const GENERATED_SATURATION = 65;
-const GENERATED_LIGHTNESS = 50;
+const GENERATED_SATURATION = 70;
+const GENERATED_LIGHTNESS = 78;
 
 export function playerColor(index: number): string {
   const fixed = PLAYER_COLORS[index];
