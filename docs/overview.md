@@ -27,6 +27,7 @@ The full brainstorm, references and competitor screenshots live in the team FigJ
 | Feature | Doc |
 |---|---|
 | Recording runs | [features/runs.md](features/runs.md) |
+| Anti-cheat | [features/anti-cheat.md](features/anti-cheat.md) |
 | Map and hex grid | [features/map.md](features/map.md) |
 | Capturing territory | [features/territory.md](features/territory.md) |
 | Strategic points | [features/strategic-points.md](features/strategic-points.md) |
