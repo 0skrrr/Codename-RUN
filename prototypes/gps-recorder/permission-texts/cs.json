@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Poloha se zaznamenává během nahrávání aktivity, i když je zhasnutý displej.",
+    "NSMotionUsageDescription": "Kroky a typ pohybu pomáhají rozlišit běh, kolo a další aktivity."
+  }
+}
