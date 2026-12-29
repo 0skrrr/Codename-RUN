@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "RUN Recorder",
+    "slug": "codename-run-gps-recorder",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "locales": {
+      "en": "./permission-texts/en.json",
+      "cs": "./permission-texts/cs.json"
+    },
+    "ios": {
+      "bundleIdentifier": "com.codenamerun.gpsrecorder",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "package": "com.codenamerun.gpsrecorder",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidMotionActivityEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false
+        }
+      ],
+      "expo-sensors",
+      "expo-sqlite",
+      "expo-sharing"
+    ]
+  }
+}

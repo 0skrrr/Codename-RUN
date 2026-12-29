@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Your location is recorded while a run is in progress, including when the screen is off.",
+    "NSMotionUsageDescription": "Steps and movement type help tell running, cycling and other activities apart."
+  }
+}
