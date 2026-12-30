@@ -133,5 +133,20 @@
   "lab.tradeRoute.usedValue": "{amount} / h ({percent} %)",
   "lab.tradeRoute.yours": "Vaše zásilky",
   "lab.tradeRoute.shipments": "Zásilek na trase",
-  "lab.tradeRoute.shipmentCount": "{count}"
+  "lab.tradeRoute.shipmentCount": "{count}",
+  "client.title": "Codename RUN",
+  "client.version": "Verze {version}",
+  "client.server.checking": "Kontroluji server…",
+  "client.server.supported": "Připojeno k serveru (verze {version}).",
+  "client.server.updateRequired": "Tahle verze je na hraní moc stará. Aktualizuj na {version} nebo novější.",
+  "client.server.unreachable": "Server není dostupný. Zkontroluj připojení.",
+  "client.server.notConfigured": "Tohle sestavení nemá nastavený server.",
+  "client.update.checking": "Hledám aktualizace…",
+  "client.update.none": "Máš nejnovější verzi.",
+  "client.update.available": "Je k dispozici verze {version}.",
+  "client.update.install": "Aktualizovat",
+  "client.update.installing": "Stahuji aktualizaci…",
+  "client.update.unreachable": "Aktualizace se nepodařilo zkontrolovat.",
+  "client.update.notConfigured": "Tohle testovací sestavení se neumí samo aktualizovat.",
+  "client.update.installFailed": "Aktualizaci se nepodařilo nainstalovat. Zkus to znovu."
 }

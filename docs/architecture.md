@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **proposed**, except the language (TypeScript, accepted for now). Nothing here is built yet. Each big choice has its own record in [`decisions/`](decisions/), and any of them can be changed — see [how](decisions/README.md).
+Status: **proposed**. Only versioning, updates and builds exist so far, see [releases](features/releases.md). The app will be written in Rust, see [ADR 0005](decisions/0005-rust-app-and-server.md). Each big choice has its own record in [`decisions/`](decisions/), and any of them can be changed — see [how](decisions/README.md).
 
 ## The shape of the system
 

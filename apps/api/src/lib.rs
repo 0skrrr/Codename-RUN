@@ -1,0 +1,23 @@
+mod features;
+mod shared;
+
+use axum::{Router, middleware, routing::get};
+use codename_run_api_contract::COMPATIBILITY_PATH;
+use features::compatibility::{MinimumVersions, check_compatibility};
+use shared::security_headers::add_security_headers;
+use std::sync::Arc;
+
+const HEALTH_PATH: &str = "/health";
+
+pub fn build_router() -> Result<Router, serde_json::Error> {
+    let minimum_versions = Arc::new(MinimumVersions::load()?);
+    Ok(Router::new()
+        .route(HEALTH_PATH, get(health))
+        .route(COMPATIBILITY_PATH, get(check_compatibility))
+        .layer(middleware::map_response(add_security_headers))
+        .with_state(minimum_versions))
+}
+
+async fn health() -> &'static str {
+    "ok"
+}

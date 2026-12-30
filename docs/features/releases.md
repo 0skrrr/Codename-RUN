@@ -1,0 +1,80 @@
+# Versions, releases and updates
+
+Status: groundwork. Decisions: [0005](../decisions/0005-rust-app-and-server.md), [0006](../decisions/0006-one-version-and-github-releases.md).
+
+## How the app and the server agree
+On start, the app asks the server whether its version is still supported:
+
+```
+GET /v1/compatibility?platform=android&version=0.1.0
+→ {"status":"supported","minimumVersion":"0.1.0","serverVersion":"0.1.0"}
+```
+
+- `platform` is `android`, `macos`, `windows` or `linux`. Unknown values and extra fields get a 400.
+- `status` is `supported` or `updateRequired`.
+- The oldest supported version per platform is in `apps/api/minimum-client-versions.json`. Raise it only after the newer version is published, and then deploy the server. A test stops it from passing the current version.
+- Both sides use the types in `packages/api-contract`, and a test runs the app's check against the real server code.
+- **Changing the API:** adding response fields is safe, because older apps ignore them. Removing or renaming one needs a new path such as `/v2/…`, or a higher minimum version first.
+- The check only informs the player so far. When the first game endpoints exist, the server must refuse outdated versions there too.
+
+## How apps update
+| Platform | File | Update |
+|---|---|---|
+| Android | `codename-run-android.apk` | Compares its version with the newest release and opens the APK download. The player confirms the install. |
+| macOS | `codename-run-macos.dmg` | Updates itself. |
+| Windows | `codename-run-windows-setup.exe` | Updates itself. |
+| Linux | `codename-run-linux.AppImage` | Updates itself. |
+| Garmin | `codename-run-garmin.iq` | Upload to the Connect IQ store by hand. The store updates the watches. |
+
+`latest.json` in the newest published release lists the computer updates and their signatures. An app installs an update only if its signature matches the public key built into it. Test builds have no key and say that they cannot update.
+
+The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
+
+## Make a release
+1. Run `pnpm release:version 0.2.0`. It changes `Cargo.toml`, `Cargo.lock` and the Garmin app. Merge that through a pull request.
+2. Tag the merged commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+3. GitHub builds everything and creates a draft release. Try the files, then press **Publish release**. Apps see the update only after that.
+
+A release stops if the tag and the version differ, if the commit is not on `main`, or if a setting below is missing.
+
+## One-time setup
+Set these in the repository under **Settings → Secrets and variables → Actions**.
+
+| Name | Kind | What it is |
+|---|---|---|
+| `CODENAME_RUN_SERVER_URL` | variable | Public HTTPS address of the server |
+| `UPDATER_PUBLIC_KEY` | variable | Checks computer updates |
+| `UPDATER_PRIVATE_KEY`, `UPDATER_PRIVATE_KEY_PASSWORD` | secrets | Sign computer updates |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | secrets | Sign the Android app |
+| `GARMIN_AGREEMENT_HASH` | variable | Turns the Garmin build on |
+| `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_DEVELOPER_KEY_BASE64` | secrets | Download the watch files and sign the Garmin app |
+
+Make the keys on your own computer, outside the repository. **Back them up in a password manager.** If one is lost, installed apps can no longer update.
+
+```bash
+pnpm --filter @codename-run/client tauri signer generate -w ~/codename-run-updater.key
+keytool -genkeypair -keystore ~/codename-run-android.jks -alias codename-run -keyalg RSA -keysize 4096 -validity 10000
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -outform DER -out ~/codename-run-garmin.der
+```
+
+The two private files for Android and Garmin go into their secrets as base64: `base64 < file`.
+
+### Garmin
+Building needs the watch files, which Garmin only gives to signed-in developers. The build uses [connect-iq-sdk-manager-cli](https://github.com/lindell/connect-iq-sdk-manager-cli), an open source tool that is not made by Garmin, pinned to one version. It receives the Garmin password, so use a separate Garmin account. `GARMIN_AGREEMENT_HASH` confirms that you accept Garmin's licence: run `connect-iq-sdk-manager-cli agreement view` to read it and get the value.
+
+## Known limits
+- **macOS and Windows warn on first install**, because the app is not signed with a paid Apple or Windows certificate.
+- **Android developer verification:** Google is starting to require verified developers for apps on certified phones, stores included. See [Google's guide](https://developer.android.com/developer-verification).
+- **`cz.codenamerun.client` is a provisional app ID.** It cannot change after the first store release.
+- **The Android project is generated during the build** and not committed. Commit it when the app gets its first Kotlin code.
+- **Test APKs** are signed with a throwaway key, so uninstall one before installing another.
+- **Deploying the server is not set up.** Releases contain the program as `codename-run-api-linux-x86_64.tar.gz`.
+
+## Workflows
+| File | Runs on | Does |
+|---|---|---|
+| `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
+| `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
+| `release.yml` | `v*` tags | Checks, signed builds, draft release |
+
+Actions are pinned to commits: checkout 7.0.1, setup-node 7.2.0, pnpm/action-setup 6.1.1, rust-cache 2.9.3, upload-artifact 7.0.2, download-artifact 8.0.2.

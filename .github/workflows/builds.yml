@@ -1,0 +1,211 @@
+name: Builds
+
+on:
+  pull_request:
+    paths:
+      - .github/**
+      - apps/api/**
+      - apps/client/**
+      - apps/garmin/**
+      - locales/**
+      - packages/api-contract/**
+      - Cargo.*
+      - pnpm-lock.yaml
+      - rust-toolchain.toml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      signed:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CODENAME_RUN_SERVER_URL: ${{ vars.CODENAME_RUN_SERVER_URL }}
+  SIGNED: ${{ inputs.signed || false }}
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            runner: macos-latest
+            rust-targets: aarch64-apple-darwin x86_64-apple-darwin
+            tauri-target: universal-apple-darwin
+          - name: windows
+            runner: windows-latest
+            rust-targets: x86_64-pc-windows-msvc
+            tauri-target: x86_64-pc-windows-msvc
+          - name: linux
+            runner: ubuntu-24.04
+            rust-targets: x86_64-unknown-linux-gnu
+            tauri-target: x86_64-unknown-linux-gnu
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: desktop-${{ matrix.name }}
+      - name: Install Linux libraries
+        if: matrix.name == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf
+      - run: rustup target add ${{ matrix.rust-targets }}
+      - name: Build
+        env:
+          TARGET: ${{ matrix.tauri-target }}
+          UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.signed && secrets.UPDATER_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.signed && secrets.UPDATER_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          rm -rf "target/$TARGET/release/bundle"
+          arguments=(--ci --target "$TARGET")
+          if [ "$SIGNED" = true ]; then
+            arguments+=(--config "$(jq -nc '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: env.UPDATER_PUBLIC_KEY}}}')")
+          else
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          fi
+          pnpm --filter @codename-run/client tauri build "${arguments[@]}"
+      - name: Collect the files to publish
+        env:
+          BUNDLE: target/${{ matrix.tauri-target }}/release/bundle
+        run: |
+          mkdir release-assets
+          collect() {
+            find "$BUNDLE" -path "$BUNDLE/$1" -exec cp {} "release-assets/$2" \;
+          }
+          collect 'dmg/*.dmg' codename-run-macos.dmg
+          collect 'macos/*.app.tar.gz' codename-run-macos.app.tar.gz
+          collect 'macos/*.app.tar.gz.sig' codename-run-macos.app.tar.gz.sig
+          collect 'nsis/*-setup.exe' codename-run-windows-setup.exe
+          collect 'nsis/*-setup.exe.sig' codename-run-windows-setup.exe.sig
+          collect 'appimage/*.AppImage' codename-run-linux.AppImage
+          collect 'appimage/*.AppImage.sig' codename-run-linux.AppImage.sig
+          ls -l release-assets
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-${{ matrix.name }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: android
+      - run: rustup target add aarch64-linux-android
+      - name: Generate the Android project
+        working-directory: apps/client
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          pnpm tauri android init --ci --skip-targets-install
+          pnpm tauri icon app-icon.svg
+          git checkout -- src-tauri/icons
+      - name: Build a test APK
+        if: env.SIGNED != 'true'
+        working-directory: apps/client
+        run: |
+          pnpm tauri android build --ci --debug --apk --target aarch64
+          mkdir ../../release-assets
+          find src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk' -exec cp {} ../../release-assets/codename-run-android.apk \;
+      - name: Build and sign the release APK
+        if: env.SIGNED == 'true'
+        working-directory: apps/client
+        env:
+          KEYSTORE_BASE64: ${{ inputs.signed && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          KEYSTORE_PASSWORD: ${{ inputs.signed && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          pnpm tauri android build --ci --apk --target aarch64
+          mkdir ../../release-assets
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
+          unsigned="$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk')"
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          base64 --decode <<< "$KEYSTORE_BASE64" > "$keystore"
+          "$tools/zipalign" -P 16 -f 4 "$unsigned" ../../release-assets/codename-run-android.apk
+          "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false ../../release-assets/codename-run-android.apk
+          "$tools/apksigner" verify --verbose ../../release-assets/codename-run-android.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-android
+          path: release-assets/*
+          if-no-files-found: error
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TARGET: x86_64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: server
+      - run: rustup target add "$TARGET"
+      - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
+      - run: |
+          mkdir release-assets
+          tar -czf release-assets/codename-run-api-linux-x86_64.tar.gz -C "target/$TARGET/release" codename-run-api
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-server
+          path: release-assets/*
+          if-no-files-found: error
+
+  garmin:
+    if: vars.GARMIN_AGREEMENT_HASH != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GARMIN_SDK_VERSION: 9.3.1
+      SDK_MANAGER: github.com/lindell/connect-iq-sdk-manager-cli@v0.8.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: go install "$SDK_MANAGER"
+      - name: Download the Garmin SDK and watch files
+        env:
+          AGREEMENT_HASH: ${{ vars.GARMIN_AGREEMENT_HASH }}
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          manager="$(go env GOPATH)/bin/connect-iq-sdk-manager-cli"
+          "$manager" agreement accept --agreement-hash="$AGREEMENT_HASH"
+          "$manager" login
+          "$manager" sdk set "$GARMIN_SDK_VERSION"
+          "$manager" device download --manifest=apps/garmin/manifest.xml
+          "$manager" sdk current-path --bin >> "$GITHUB_PATH"
+      - name: Build
+        env:
+          DEVELOPER_KEY_BASE64: ${{ secrets.GARMIN_DEVELOPER_KEY_BASE64 }}
+        run: |
+          key="$RUNNER_TEMP/garmin.der"
+          trap 'rm -f "$key"' EXIT
+          base64 --decode <<< "$DEVELOPER_KEY_BASE64" > "$key"
+          mkdir release-assets
+          monkeyc --package-app --release --warn --jungles apps/garmin/monkey.jungle --private-key "$key" --output release-assets/codename-run-garmin.iq
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-garmin
+          path: release-assets/*
+          if-no-files-found: error

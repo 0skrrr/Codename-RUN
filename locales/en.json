@@ -133,5 +133,20 @@
   "lab.tradeRoute.usedValue": "{amount} / h ({percent} %)",
   "lab.tradeRoute.yours": "Your shipments",
   "lab.tradeRoute.shipments": "Shipments on route",
-  "lab.tradeRoute.shipmentCount": "{count}"
+  "lab.tradeRoute.shipmentCount": "{count}",
+  "client.title": "Codename RUN",
+  "client.version": "Version {version}",
+  "client.server.checking": "Checking the server…",
+  "client.server.supported": "Connected to the server (version {version}).",
+  "client.server.updateRequired": "This version is too old to play. Update to {version} or newer.",
+  "client.server.unreachable": "The server can’t be reached. Check your connection.",
+  "client.server.notConfigured": "This build has no server set.",
+  "client.update.checking": "Looking for updates…",
+  "client.update.none": "You have the newest version.",
+  "client.update.available": "Version {version} is available.",
+  "client.update.install": "Update",
+  "client.update.installing": "Getting the update…",
+  "client.update.unreachable": "Couldn’t check for updates.",
+  "client.update.notConfigured": "This test build can’t update itself.",
+  "client.update.installFailed": "The update couldn’t be installed. Try again."
 }
