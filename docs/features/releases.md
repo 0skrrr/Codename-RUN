@@ -38,7 +38,7 @@ The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
 A release stops if the tag and the version differ, if the commit is not on `main`, or if a setting below is missing.
 
 ### Test releases
-A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and needs no signing keys. Those apps cannot update themselves, so testers install the next version by hand and uninstall the Android app first. Apps never see a test release as an update.
+A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and needs no signing keys. Those apps cannot update themselves, so testers install the next version by hand and uninstall the Android app first. Apps never see a test release as an update. You can also create the tag by publishing a pre-release on GitHub's releases page. The build then adds the files to it.
 
 ## Deploy the server
 The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it and sends it over SSH.

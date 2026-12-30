@@ -89,8 +89,7 @@ jobs:
         if: startsWith(github.ref_name, 'test-')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag
-          --title "Codename RUN ${GITHUB_REF_NAME#test-v} (test)"
-          --notes-file docs/test-release-notes.md
-          release-assets/*
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null || gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --notes ""
+          gh release upload "$GITHUB_REF_NAME" --clobber release-assets/*
+          gh release edit "$GITHUB_REF_NAME" --prerelease --title "Codename RUN ${GITHUB_REF_NAME#test-v} (test)" --notes-file docs/test-release-notes.md
