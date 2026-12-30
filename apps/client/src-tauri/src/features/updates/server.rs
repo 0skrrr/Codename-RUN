@@ -37,8 +37,8 @@ mod tests {
     #[tokio::test]
     async fn app_and_server_understand_each_other() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let server_url = format!("http://{}/", listener.local_addr().unwrap());
-        let router = codename_run_api::build_router().unwrap();
+        let server_url = format!("http://{}/codename-run", listener.local_addr().unwrap());
+        let router = codename_run_api::build_router(&"/codename-run/".parse().unwrap()).unwrap();
         tokio::spawn(async move { axum::serve(listener, router).await });
 
         let check = |version| {
@@ -46,7 +46,7 @@ mod tests {
             tokio::task::spawn_blocking(move || check_at(&server_url, version))
         };
         let current = check(Version::parse(env!("CARGO_PKG_VERSION")).unwrap());
-        let outdated = check(Version::new(0, 0, 1));
+        let outdated = check(Version::new(0, 0, 0));
 
         let current = current.await.unwrap().unwrap();
         let outdated = outdated.await.unwrap().unwrap();

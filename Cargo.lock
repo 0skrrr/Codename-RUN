@@ -531,7 +531,7 @@ dependencies = [
 
 [[package]]
 name = "codename-run-api"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "axum",
  "codename-run-api-contract",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "codename-run-api-contract"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "semver",
  "serde",
@@ -553,7 +553,7 @@ dependencies = [
 
 [[package]]
 name = "codename-run-client"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "axum",
  "codename-run-api",

@@ -4,15 +4,24 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, Response, StatusCode},
 };
-use codename_run_api::build_router;
+use codename_run_api::{BasePath, build_router};
 use codename_run_api_contract::{CompatibilityResponse, CompatibilityStatus};
 use tower::ServiceExt;
 
 const MAX_BODY_BYTES: usize = 10_000;
 
 async fn get(uri: &str) -> Response<Body> {
+    get_under("/", uri).await
+}
+
+async fn get_under(base_path: &str, uri: &str) -> Response<Body> {
+    let base_path: BasePath = base_path.parse().unwrap();
     let request = Request::get(uri).body(Body::empty()).unwrap();
-    build_router().unwrap().oneshot(request).await.unwrap()
+    build_router(&base_path)
+        .unwrap()
+        .oneshot(request)
+        .await
+        .unwrap()
 }
 
 async fn compatibility(uri: &str) -> CompatibilityResponse {
@@ -39,7 +48,7 @@ async fn supports_the_current_version() {
 
 #[tokio::test]
 async fn requires_an_update_from_versions_before_the_first_release() {
-    let response = compatibility("/v1/compatibility?platform=linux&version=0.0.1").await;
+    let response = compatibility("/v1/compatibility?platform=linux&version=0.0.0").await;
 
     assert_eq!(response.status, CompatibilityStatus::UpdateRequired);
 }
@@ -66,4 +75,14 @@ async fn sends_security_headers() {
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["x-content-type-options"], "nosniff");
     assert_eq!(response.headers()["cache-control"], "no-store");
+}
+
+#[tokio::test]
+async fn answers_only_under_its_base_path() {
+    let inside = get_under("/codename-run/", "/codename-run/health").await;
+    let outside = get_under("/codename-run/", "/health").await;
+
+    assert_eq!(inside.status(), StatusCode::OK);
+    assert_eq!(outside.status(), StatusCode::NOT_FOUND);
+    assert_eq!(outside.headers()["x-content-type-options"], "nosniff");
 }

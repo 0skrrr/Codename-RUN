@@ -27,7 +27,7 @@ defaults:
     shell: bash
 
 env:
-  CODENAME_RUN_SERVER_URL: ${{ vars.CODENAME_RUN_SERVER_URL }}
+  CODENAME_RUN_SERVER_URL: https://kopcil7.vps.creativniprojekty.cz/codename-run
   SIGNED: ${{ inputs.signed || false }}
 
 jobs:

@@ -6,8 +6,8 @@ Status: groundwork. Decisions: [0005](../decisions/0005-rust-app-and-server.md),
 On start, the app asks the server whether its version is still supported:
 
 ```
-GET /v1/compatibility?platform=android&version=0.1.0
-→ {"status":"supported","minimumVersion":"0.1.0","serverVersion":"0.1.0"}
+GET /v1/compatibility?platform=android&version=0.0.1
+→ {"status":"supported","minimumVersion":"0.0.1","serverVersion":"0.0.1"}
 ```
 
 - `platform` is `android`, `macos`, `windows` or `linux`. Unknown values and extra fields get a 400.
@@ -37,12 +37,23 @@ The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
 
 A release stops if the tag and the version differ, if the commit is not on `main`, or if a setting below is missing.
 
+### Test releases
+A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and needs no signing keys. Those apps cannot update themselves, so testers install the next version by hand and uninstall the Android app first. Apps never see a test release as an update.
+
+## Deploy the server
+The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it and sends it over SSH.
+
+- The deploy key can only hand over a new server program. It cannot open a shell. The server side lives in [kopcil7-server](https://github.com/0skrrr/kopcil7-server), in `projects/codename-run`.
+- GitHub compares the server's SSH fingerprint with the one in `deploy.yml` before it sends anything.
+- If the new version does not answer, the server goes back to the previous one and the deploy fails.
+- **Temporary:** the branch of PR 7 also deploys, so the server can run before the merge. Remove it from `deploy.yml` when PR 7 is merged.
+
 ## One-time setup
 Set these in the repository under **Settings → Secrets and variables → Actions**.
 
 | Name | Kind | What it is |
 |---|---|---|
-| `CODENAME_RUN_SERVER_URL` | variable | Public HTTPS address of the server |
+| `DEPLOY_SSH_KEY` | secret | Lets GitHub deploy the server |
 | `UPDATER_PUBLIC_KEY` | variable | Checks computer updates |
 | `UPDATER_PRIVATE_KEY`, `UPDATER_PRIVATE_KEY_PASSWORD` | secrets | Sign computer updates |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | secrets | Sign the Android app |
@@ -68,13 +79,13 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 - **`cz.codenamerun.client` is a provisional app ID.** It cannot change after the first store release.
 - **The Android project is generated during the build** and not committed. Commit it when the app gets its first Kotlin code.
 - **Test APKs** are signed with a throwaway key, so uninstall one before installing another.
-- **Deploying the server is not set up.** Releases contain the program as `codename-run-api-linux-x86_64.tar.gz`.
 
 ## Workflows
 | File | Runs on | Does |
 |---|---|---|
 | `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
 | `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
-| `release.yml` | `v*` tags | Checks, signed builds, draft release |
+| `release.yml` | `v*` and `test-v*` tags | Checks and builds, then a signed draft or a test release |
+| `deploy.yml` | `main`, when the server changes | Checks, build, deploy |
 
 Actions are pinned to commits: checkout 7.0.1, setup-node 7.2.0, pnpm/action-setup 6.1.1, rust-cache 2.9.3, upload-artifact 7.0.2, download-artifact 8.0.2.

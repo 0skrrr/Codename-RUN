@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "test-v*"]
 
 permissions:
   contents: read
@@ -23,12 +23,13 @@ jobs:
         with:
           node-version: 24
       - name: Check that the tag matches the version
-        run: node packages/release/src/cli/checkVersion.ts "$GITHUB_REF_NAME"
+        run: node packages/release/src/cli/checkVersion.ts "${GITHUB_REF_NAME#test-}"
       - name: Check that the tagged commit is on main
+        if: "!startsWith(github.ref_name, 'test-')"
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - name: Check that the signing settings exist
+        if: "!startsWith(github.ref_name, 'test-')"
         env:
-          CODENAME_RUN_SERVER_URL: ${{ vars.CODENAME_RUN_SERVER_URL }}
           UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
           UPDATER_PRIVATE_KEY: ${{ secrets.UPDATER_PRIVATE_KEY }}
           UPDATER_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATER_PRIVATE_KEY_PASSWORD }}
@@ -36,7 +37,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           missing=0
-          for name in CODENAME_RUN_SERVER_URL UPDATER_PUBLIC_KEY UPDATER_PRIVATE_KEY UPDATER_PRIVATE_KEY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+          for name in UPDATER_PUBLIC_KEY UPDATER_PRIVATE_KEY UPDATER_PRIVATE_KEY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set. See docs/features/releases.md."
               missing=1
@@ -52,10 +53,10 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/builds.yml
     with:
-      signed: true
+      signed: ${{ !startsWith(github.ref_name, 'test-') }}
     secrets: inherit
 
-  draft:
+  publish:
     needs: [checks, builds]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -73,11 +74,23 @@ jobs:
           pattern: app-*
           merge-multiple: true
           path: release-assets
-      - run: node packages/release/src/cli/writeUpdateManifest.ts release-assets "$GITHUB_REPOSITORY"
+      - name: Write the update file
+        if: "!startsWith(github.ref_name, 'test-')"
+        run: node packages/release/src/cli/writeUpdateManifest.ts release-assets "$GITHUB_REPOSITORY"
       - name: Write checksums
         working-directory: release-assets
         run: sha256sum -- * > SHA256SUMS
       - name: Create the draft release
+        if: "!startsWith(github.ref_name, 'test-')"
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes release-assets/*
+      - name: Publish the test release
+        if: startsWith(github.ref_name, 'test-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag
+          --title "Codename RUN ${GITHUB_REF_NAME#test-v} (test)"
+          --notes-file docs/test-release-notes.md
+          release-assets/*

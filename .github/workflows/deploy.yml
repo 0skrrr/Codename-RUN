@@ -1,0 +1,68 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main, claude/project-thread-g0ec2c]
+    paths:
+      - .github/workflows/deploy.yml
+      - apps/api/**
+      - packages/api-contract/**
+      - Cargo.*
+      - rust-toolchain.toml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TARGET: x86_64-unknown-linux-musl
+      SERVER_HOST: kopcil7.vps.creativniprojekty.cz
+      SSH_PORT: 20005
+      HOST_KEY_FINGERPRINT: SHA256:W9rjduTiBuvw8Xi1X5pKHzIxZnE9s8DTXpa8mVf/85M
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check that the deploy key is set
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::DEPLOY_SSH_KEY is not set. See docs/features/releases.md."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: server
+      - run: rustup target add "$TARGET"
+      - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
+      - name: Check the identity of the server
+        run: |
+          ssh-keyscan -p "$SSH_PORT" -t ed25519 "$SERVER_HOST" > "$RUNNER_TEMP/known_hosts"
+          test "$(ssh-keygen -lf "$RUNNER_TEMP/known_hosts" | cut -d ' ' -f 2)" = "$HOST_KEY_FINGERPRINT"
+      - name: Send the new version
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          key="$RUNNER_TEMP/deploy-key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" > "$key")
+          ssh -i "$key" -p "$SSH_PORT" -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            "codename-run-deploy@$SERVER_HOST" "$GITHUB_SHA" < "target/$TARGET/release/codename-run-api"
+      - name: Check the public address
+        run: >-
+          curl --fail --silent --show-error --retry 5 --retry-all-errors
+          "https://$SERVER_HOST/codename-run/v1/compatibility?platform=android&version=$(node packages/release/src/cli/checkVersion.ts)"
