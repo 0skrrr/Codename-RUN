@@ -20,6 +20,8 @@ data/geojson/
 
 /target/
 apps/client/src-tauri/gen/
+apps/client/plugins/*/android/.tauri/
+apps/client/e2e/results/
 release-assets/
 *.jks
 *.der

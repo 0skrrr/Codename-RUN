@@ -5,11 +5,13 @@ import {
   updateMessage,
   type StatusMessage,
 } from "./features/updates/statusMessages.ts";
+import { startRunScreen } from "./features/runs/runScreen.ts";
+import { requiredElement } from "./shared/elements.ts";
 import { language, t } from "./shared/i18n.ts";
 
 const serverStatus = requiredElement("server-status");
 const updateStatus = requiredElement("update-status");
-const installButton = requiredElement("install-update") as HTMLButtonElement;
+const installButton = requiredElement<HTMLButtonElement>("install-update");
 
 document.documentElement.lang = language;
 document.title = t("client.title");
@@ -17,7 +19,7 @@ requiredElement("title").textContent = t("client.title");
 installButton.textContent = t("client.update.install");
 installButton.addEventListener("click", () => void startInstall());
 
-await Promise.all([showVersion(), showServerStatus(), showUpdateStatus()]);
+await Promise.all([startRunScreen(), showVersion(), showServerStatus(), showUpdateStatus()]);
 
 async function showVersion(): Promise<void> {
   requiredElement("version").textContent = t("client.version", { version: await appVersion() });
@@ -57,10 +59,4 @@ async function startInstall(): Promise<void> {
 
 function show(element: HTMLElement, message: StatusMessage): void {
   element.textContent = t(message.key, message.values);
-}
-
-function requiredElement(id: string): HTMLElement {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element: ${id}`);
-  return element;
 }
