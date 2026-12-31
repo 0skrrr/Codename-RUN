@@ -9,7 +9,9 @@ const RUNS_DIRECTORY = "no_backup/runs";
 const RESULTS = new URL("results/", import.meta.url);
 const SPEED_METERS_PER_SECOND = 3;
 const METERS_PER_LATITUDE_DEGREE = 111_195;
+const SCREEN_ON_SECONDS = 30;
 const SCREEN_OFF_SECONDS = 120;
+const LOWEST_SHARE_OF_SCREEN_ON_RATE = 0.9;
 const LONGEST_ALLOWED_GAP_MS = 5000;
 
 interface Entry {
@@ -48,6 +50,8 @@ async function recordWithTheScreenOff(): Promise<void> {
   await page.click("run-record");
   await waitFor("a first distance", 60_000, async () => (await distanceKm(page)) > 0.01);
   save("recording");
+  const screenOnRate = (await recordFor(SCREEN_ON_SECONDS)).length / SCREEN_ON_SECONDS;
+  report(`Screen on: ${screenOnRate.toFixed(2)} points per second`);
 
   adb("shell", "dumpsys", "battery", "unplug");
   adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
@@ -55,15 +59,14 @@ async function recordWithTheScreenOff(): Promise<void> {
     /mWakefulness=(Asleep|Dozing)/.test(adb("shell", "dumpsys", "power")),
   );
   report(`Deep sleep: ${adb("shell", "dumpsys", "deviceidle", "force-idle", "deep")}`);
-  const offFrom = points().length;
-  await sleep(SCREEN_OFF_SECONDS * 1000);
-  const recorded = points().slice(offFrom);
+  const recorded = await recordFor(SCREEN_OFF_SECONDS);
   const longestGap = Math.max(
     ...recorded.slice(1).map((time, index) => time - (recorded[index] ?? time)),
   );
   report(`Screen off for ${SCREEN_OFF_SECONDS} s: ${recorded.length} points, longest gap ${longestGap} ms`);
   wake();
-  assert.ok(recorded.length > SCREEN_OFF_SECONDS * 0.9, "Points are missing");
+  const screenOffRate = recorded.length / SCREEN_OFF_SECONDS;
+  assert.ok(screenOffRate >= screenOnRate * LOWEST_SHARE_OF_SCREEN_ON_RATE, "Points are missing");
   assert.ok(longestGap <= LONGEST_ALLOWED_GAP_MS, "The gap is too long");
 
   const expectedKm = (SCREEN_OFF_SECONDS * SPEED_METERS_PER_SECOND) / 1000;
@@ -71,6 +74,12 @@ async function recordWithTheScreenOff(): Promise<void> {
   report(`After the screen came back: ${(await page.text("run-stats")).replaceAll("\n", " ")}`);
   save("after-screen-off");
   page.close();
+}
+
+async function recordFor(seconds: number): Promise<number[]> {
+  const before = points().length;
+  await sleep(seconds * 1000);
+  return points().slice(before);
 }
 
 async function surviveACrashOfTheApp(): Promise<void> {
