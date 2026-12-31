@@ -43,6 +43,7 @@ A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and ne
 ## Deploy the server
 The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it, signs it with `DEPLOY_SSH_KEY` and publishes it in the release named `server`. kopcil7 looks there about every two minutes and installs it.
 
+- `DEPLOY_SSH_KEY` works with or without its `BEGIN` and `END` lines, because the workflow adds them back. They are easy to miss when copying.
 - GitHub does not connect to the server, because SSH on kopcil7 does not answer GitHub's machines.
 - kopcil7 installs only versions with a valid signature, and never an older one. The server side lives in [kopcil7-server](https://github.com/0skrrr/kopcil7-server), in `projects/codename-run`.
 - `/codename-run/health` answers with the commit that is running. The deploy waits up to ten minutes until it sees the new one, and fails otherwise.
