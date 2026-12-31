@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/android-recording.yml
+      - apps/api/**
       - apps/client/**
+      - packages/api-contract/**
       - packages/run-recorder/**
   workflow_dispatch:
 
@@ -21,6 +23,16 @@ jobs:
     timeout-minutes: 60
     env:
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+      CODENAME_RUN_SERVER_URL: http://10.0.2.2:3002
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -31,10 +43,20 @@ jobs:
       - run: rustup target add x86_64-linux-android
       - name: Build the app for the emulator
         working-directory: apps/client
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_DEV_STRIP: symbols
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           pnpm tauri android init --ci --skip-targets-install
-          pnpm tauri android build --ci --debug --apk --target x86_64
+          ../../.github/scripts/retry-downloads.sh pnpm tauri android build --ci --debug --apk --target x86_64
+      - name: Start the server
+        env:
+          API_LISTEN_ADDRESS: 127.0.0.1:3002
+          API_BASE_PATH: /
+        run: |
+          cargo build --locked --package codename-run-api
+          nohup target/debug/codename-run-api > "$RUNNER_TEMP/server.log" 2>&1 &
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

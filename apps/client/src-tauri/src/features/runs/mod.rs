@@ -7,21 +7,27 @@ mod error;
 mod tracker;
 #[cfg(test)]
 mod tracker_tests;
+mod uploads;
 
 #[cfg(target_os = "android")]
 use android as recorder;
 #[cfg(not(target_os = "android"))]
 use desktop as recorder;
 
+use crate::shared::server::configured_url;
 use codename_run_api_contract::RunId;
 use device::NotificationTexts;
 use error::RunError;
 use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, State};
 use tracker::{PastRun, RunPhase, RunStatus, RunTracker};
+use uploads::{RunServer, UploadSummary, upload_waiting};
 
 #[derive(Default)]
 pub struct RunTrackerState(Mutex<Option<RunTracker>>);
+
+#[derive(Default)]
+pub struct UploadState(Mutex<()>);
 
 impl RunTrackerState {
     fn with_tracker<T>(
@@ -99,4 +105,18 @@ pub fn open_battery_settings(app: AppHandle) -> Result<(), RunError> {
     recorder::connect(&app)
         .ok_or(RunError::NotSupported)?
         .open_battery_settings()
+}
+
+#[tauri::command(async)]
+pub fn upload_runs(
+    app: AppHandle,
+    state: State<'_, RunTrackerState>,
+    uploads: State<'_, UploadState>,
+) -> Result<Option<UploadSummary>, RunError> {
+    let Some(server_url) = configured_url() else {
+        return Ok(None);
+    };
+    let outbox = state.with_tracker(&app, |tracker| Ok(tracker.outbox()))?;
+    let _only_upload = uploads.0.lock().unwrap_or_else(PoisonError::into_inner);
+    upload_waiting(&outbox, &RunServer::new(server_url)).map(Some)
 }

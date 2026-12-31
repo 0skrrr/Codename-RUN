@@ -26,3 +26,8 @@ export interface NotificationTexts {
   readonly pauseAction: string;
   readonly resumeAction: string;
 }
+
+export interface UploadSummary {
+  readonly waiting: number;
+  readonly refused: number;
+}

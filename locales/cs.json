@@ -179,5 +179,7 @@
   "runs.error.locationDenied": "Nahrávání potřebuje přesnou polohu. Povol ji pro Codename RUN v nastavení telefonu.",
   "runs.error.locationOff": "Poloha je vypnutá. Zapni ji a zkus to znovu.",
   "runs.error.recorderFailed": "Nahrávání neodpovědělo. Zkus to znovu.",
-  "runs.error.storageFailed": "Běh se nepodařilo načíst nebo uložit. Zkontroluj volné místo v telefonu."
+  "runs.error.storageFailed": "Běh se nepodařilo načíst nebo uložit. Zkontroluj volné místo v telefonu.",
+  "runs.upload.waiting": "Čeká na nahrání na server: {count}",
+  "runs.upload.refused": "Server nepřijal, zůstává v telefonu: {count}"
 }

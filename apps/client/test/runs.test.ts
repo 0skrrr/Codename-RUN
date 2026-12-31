@@ -55,6 +55,8 @@ describe("run screen", () => {
       ...views.flatMap(({ phaseKey, recordKey }) => [phaseKey, recordKey]),
       ...errors.map(runErrorKey),
       runErrorKey(new Error("boom")),
+      "runs.upload.waiting",
+      "runs.upload.refused",
     ];
     for (const messages of [en, cs]) {
       for (const key of keys) assert.ok(key in messages, key);

@@ -3,6 +3,7 @@ import { language, t } from "../../shared/i18n.ts";
 import { deleteRun, pastRuns } from "./commands.ts";
 import { formatDistance, formatDuration, formatPace, formatStart } from "./format.ts";
 import type { PastRun } from "./types.ts";
+import { uploadWaitingRuns } from "./uploads.ts";
 
 const list = requiredElement("past-runs-list");
 const emptyMessage = requiredElement("past-runs-empty");
@@ -65,4 +66,5 @@ async function removeRun(id: string, onError: (error: unknown) => void): Promise
     onError(error);
   }
   await showPastRuns(onError);
+  void uploadWaitingRuns();
 }

@@ -127,6 +127,11 @@ async function finishTheRun(): Promise<void> {
   });
   report(`Past run: ${list.replaceAll("\n", " ")}`);
   assert.equal(entries().at(-1)?.type, "finished");
+  await waitFor("the upload", 30_000, async () => {
+    const isMarked = adb("shell", "run-as", APP_ID, "ls", `${RUNS_DIRECTORY}/uploads`).includes(".uploaded");
+    return isMarked && (await page.text("uploads-waiting")) === "";
+  });
+  report("Uploaded to the server");
   await waitFor("the recorder to stop", 15_000, () => !isServiceRunning());
   save("finished");
   page.close();

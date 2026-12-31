@@ -4,6 +4,7 @@ import { finishRun, openBatterySettings, pauseRun, recordRun, runStatus } from "
 import { formatDistance, formatDuration, formatPace } from "./format.ts";
 import { showPastRuns } from "./pastRunsList.ts";
 import { runErrorKey, runView } from "./runView.ts";
+import { keepUploading, uploadWaitingRuns } from "./uploads.ts";
 import type { RunStats, RunStatus } from "./types.ts";
 
 const REFRESH_INTERVAL_MS = 1000;
@@ -21,7 +22,7 @@ let isActing = false;
 let isRefreshing = false;
 
 export async function startRunScreen(): Promise<void> {
-  const status = await runStatus();
+  const status = await firstStatus();
   if (status.phase === "unsupported") return;
 
   pauseButton.textContent = t("runs.action.pause");
@@ -41,6 +42,16 @@ export async function startRunScreen(): Promise<void> {
   show(status);
   requiredElement("run").hidden = false;
   await showPastRuns(showError);
+  keepUploading();
+}
+
+async function firstStatus(): Promise<RunStatus> {
+  try {
+    return await runStatus();
+  } catch (error) {
+    showError(error);
+    return { phase: "idle", hasPosition: false, stats: null };
+  }
 }
 
 async function refresh(): Promise<void> {
@@ -74,6 +85,7 @@ async function act(action: () => Promise<RunStatus>): Promise<void> {
 async function finish(): Promise<void> {
   await act(finishRun);
   await showPastRuns(showError);
+  void uploadWaitingRuns();
 }
 
 function show(status: RunStatus): void {

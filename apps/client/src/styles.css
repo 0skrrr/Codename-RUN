@@ -102,12 +102,16 @@ p:empty {
 
 #past-runs-list li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 1rem;
   padding: 0.75rem 0;
   border-top: 1px solid var(--line);
+}
+
+#past-runs-list button {
+  flex-shrink: 0;
+  max-width: 45%;
 }
 
 #past-runs-list span {

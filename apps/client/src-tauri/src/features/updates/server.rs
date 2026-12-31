@@ -1,8 +1,7 @@
 use super::{error::UpdateError, http::get_json};
+use crate::shared::server::{configured_url, endpoint};
 use codename_run_api_contract::{COMPATIBILITY_PATH, CompatibilityResponse};
 use semver::Version;
-
-const SERVER_URL: Option<&str> = option_env!("CODENAME_RUN_SERVER_URL");
 
 #[cfg(target_os = "android")]
 const PLATFORM: &str = "android";
@@ -14,16 +13,13 @@ const PLATFORM: &str = "windows";
 const PLATFORM: &str = "linux";
 
 pub fn check(version: Version) -> Result<CompatibilityResponse, UpdateError> {
-    let server_url = SERVER_URL
-        .filter(|url| !url.is_empty())
-        .ok_or(UpdateError::NotConfigured)?;
+    let server_url = configured_url().ok_or(UpdateError::NotConfigured)?;
     check_at(server_url, version)
 }
 
 fn check_at(server_url: &str, version: Version) -> Result<CompatibilityResponse, UpdateError> {
-    let url = format!("{}{COMPATIBILITY_PATH}", server_url.trim_end_matches('/'));
     get_json(
-        &url,
+        &endpoint(server_url, COMPATIBILITY_PATH),
         &[("platform", PLATFORM), ("version", &version.to_string())],
     )
 }

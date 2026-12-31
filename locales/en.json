@@ -179,5 +179,7 @@
   "runs.error.locationDenied": "Recording needs your precise location. Allow it for Codename RUN in the phone’s settings.",
   "runs.error.locationOff": "Location is turned off. Turn it on and try again.",
   "runs.error.recorderFailed": "The recording didn’t respond. Try again.",
-  "runs.error.storageFailed": "The run couldn’t be read or saved. Check the free space on your phone."
+  "runs.error.storageFailed": "The run couldn’t be read or saved. Check the free space on your phone.",
+  "runs.upload.waiting": "Waiting to be uploaded: {count}",
+  "runs.upload.refused": "Not accepted by the server, kept on this phone: {count}"
 }

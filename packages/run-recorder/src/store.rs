@@ -108,7 +108,7 @@ impl RunStore {
         Ok(fs::remove_file(self.journal_path(id))?)
     }
 
-    fn run_ids(&self) -> Result<Vec<RunId>, StoreError> {
+    pub fn run_ids(&self) -> Result<Vec<RunId>, StoreError> {
         let mut ids = Vec::new();
         for file in fs::read_dir(&self.directory)? {
             let path = file?.path();

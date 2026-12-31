@@ -1,6 +1,7 @@
 use super::{
     device::{NotificationTexts, RecorderDevice},
     error::RunError,
+    uploads::Outbox,
 };
 use codename_run_api_contract::RunId;
 use codename_run_recorder::{
@@ -9,6 +10,7 @@ use codename_run_recorder::{
 use serde::Serialize;
 use std::{
     collections::HashMap,
+    sync::Arc,
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -53,6 +55,7 @@ struct OpenRun {
 pub struct RunTracker {
     device: Box<dyn RecorderDevice>,
     store: RunStore,
+    outbox: Arc<Outbox>,
     open_run: Option<OpenRun>,
     past_runs: HashMap<RunId, PastRun>,
 }
@@ -89,10 +92,11 @@ impl OpenRun {
 
 impl RunTracker {
     pub fn open(device: Box<dyn RecorderDevice>) -> Result<Self, RunError> {
-        let store = RunStore::open(&device.runs_directory()?)?;
+        let runs_directory = device.runs_directory()?;
         let mut tracker = Self {
             device,
-            store,
+            store: RunStore::open(&runs_directory)?,
+            outbox: Arc::new(Outbox::open(&runs_directory)?),
             open_run: None,
             past_runs: HashMap::new(),
         };
@@ -172,9 +176,13 @@ impl RunTracker {
     }
 
     pub fn delete(&mut self, id: RunId) -> Result<(), RunError> {
-        self.store.delete_finished(id)?;
+        self.outbox.delete_run(id)?;
         self.past_runs.remove(&id);
         Ok(())
+    }
+
+    pub fn outbox(&self) -> Arc<Outbox> {
+        self.outbox.clone()
     }
 
     fn load_saved_runs(&mut self) -> Result<(), RunError> {
