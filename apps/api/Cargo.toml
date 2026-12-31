@@ -8,10 +8,15 @@ publish.workspace = true
 [dependencies]
 axum = "0.8.9"
 codename-run-api-contract.workspace = true
+getrandom = "0.4"
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.11"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "uuid"] }
 tokio = { version = "1.55", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower = { version = "0.5.3", features = ["limit"] }
+uuid = { workspace = true, features = ["v4"] }
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }

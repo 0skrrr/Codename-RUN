@@ -26,3 +26,4 @@ Small corrections (typos, clearer wording, extra context) can be edited in place
 | [0004](0004-typescript-everywhere.md) | TypeScript across app, API and worker | accepted (for now) |
 | [0005](0005-rust-app-and-server.md) | Rust for the app and the server | proposed (app in Rust: accepted) |
 | [0006](0006-one-version-and-github-releases.md) | One version number, released through GitHub | proposed |
+| [0007](0007-device-tokens-for-players.md) | Device tokens tell players apart | proposed |

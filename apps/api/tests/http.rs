@@ -4,7 +4,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, Response, StatusCode},
 };
-use codename_run_api::{BasePath, build_router};
+use codename_run_api::{BasePath, Database, build_router};
 use codename_run_api_contract::{CompatibilityResponse, CompatibilityStatus};
 use tower::ServiceExt;
 
@@ -17,7 +17,7 @@ async fn get(uri: &str) -> Response<Body> {
 async fn get_under(base_path: &str, uri: &str) -> Response<Body> {
     let base_path: BasePath = base_path.parse().unwrap();
     let request = Request::get(uri).body(Body::empty()).unwrap();
-    build_router(&base_path)
+    build_router(&base_path, Database::not_set_up())
         .unwrap()
         .oneshot(request)
         .await
