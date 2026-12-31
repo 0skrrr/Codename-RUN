@@ -29,6 +29,7 @@ struct Received {
     uploads: Vec<(RunId, FinishedRun)>,
     deletions: Vec<RunId>,
     refusal: Option<(u16, &'static str)>,
+    has_no_run_routes: bool,
 }
 
 type SharedReceived = Arc<Mutex<Received>>;
@@ -89,6 +90,9 @@ async fn upload(
 ) -> Response {
     assert_eq!(headers["authorization"], "Bearer secret");
     let mut received = received.lock().unwrap();
+    if received.has_no_run_routes {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     if let Some((status, code)) = received.refusal {
         let status = StatusCode::from_u16(status).unwrap();
         return (status, Json(json!({ "code": code }))).into_response();
@@ -98,7 +102,11 @@ async fn upload(
 }
 
 async fn delete(State(received): State<SharedReceived>, Path(id): Path<RunId>) -> StatusCode {
-    received.lock().unwrap().deletions.push(id);
+    let mut received = received.lock().unwrap();
+    if received.has_no_run_routes {
+        return StatusCode::NOT_FOUND;
+    }
+    received.deletions.push(id);
     StatusCode::NO_CONTENT
 }
 
@@ -180,4 +188,22 @@ async fn a_run_deleted_before_any_upload_never_reaches_the_server() {
     let received = setup.received.lock().unwrap();
     assert_eq!(received.registrations, 0);
     assert!(received.uploads.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_does_not_know_runs_yet_gets_everything_later() {
+    let setup = Setup::new().await;
+    setup.save_run(FIRST, FINISHED_RUN);
+    setup.upload();
+    setup.outbox.delete_run(FIRST).unwrap();
+    setup.save_run(SECOND, FINISHED_RUN);
+    setup.received.lock().unwrap().has_no_run_routes = true;
+    assert_eq!(setup.upload().waiting, 1);
+
+    setup.received.lock().unwrap().has_no_run_routes = false;
+
+    assert_eq!(setup.upload(), NOTHING_LEFT);
+    let received = setup.received.lock().unwrap();
+    assert_eq!(received.deletions, [FIRST]);
+    assert_eq!(received.uploads.len(), 2);
 }

@@ -76,13 +76,13 @@ impl RunServer {
     }
 
     pub fn delete(&self, token: &str, id: RunId) -> Result<(), ServerProblem> {
-        let response = self
+        let mut response = self
             .agent
             .delete(endpoint(&self.url, &run_path(id)))
             .header("Authorization", bearer(token))
             .call()
             .map_err(|_| ServerProblem::Unreachable)?;
-        if response.status().is_success() || response.status() == StatusCode::NOT_FOUND {
+        if response.status().is_success() || error_code(&mut response) == ErrorCode::RunNotFound {
             return Ok(());
         }
         Err(ServerProblem::Rejected(response.status()))
