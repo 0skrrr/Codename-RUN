@@ -4,7 +4,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, Response, StatusCode},
 };
-use codename_run_api::{BasePath, build_router};
+use codename_run_api::{BasePath, Database, build_router};
 use codename_run_api_contract::{CompatibilityResponse, CompatibilityStatus};
 use tower::ServiceExt;
 
@@ -17,7 +17,7 @@ async fn get(uri: &str) -> Response<Body> {
 async fn get_under(base_path: &str, uri: &str) -> Response<Body> {
     let base_path: BasePath = base_path.parse().unwrap();
     let request = Request::get(uri).body(Body::empty()).unwrap();
-    build_router(&base_path)
+    build_router(&base_path, Database::not_set_up())
         .unwrap()
         .oneshot(request)
         .await
@@ -85,4 +85,15 @@ async fn answers_only_under_its_base_path() {
     assert_eq!(inside.status(), StatusCode::OK);
     assert_eq!(outside.status(), StatusCode::NOT_FOUND);
     assert_eq!(outside.headers()["x-content-type-options"], "nosniff");
+}
+
+#[tokio::test]
+async fn health_names_the_running_build() {
+    let response = get("/health").await;
+    let body = to_bytes(response.into_body(), MAX_BODY_BYTES)
+        .await
+        .unwrap();
+
+    let expected = option_env!("CODENAME_RUN_COMMIT").unwrap_or("development");
+    assert_eq!(body, expected.as_bytes());
 }

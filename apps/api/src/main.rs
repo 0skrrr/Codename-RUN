@@ -1,19 +1,37 @@
-use codename_run_api::{BasePath, build_router};
+use codename_run_api::{BasePath, Database, build_router};
 use std::{env, error::Error, fmt::Display, net::SocketAddr, str::FromStr};
 use tokio::net::TcpListener;
 
 const LISTEN_ADDRESS_VARIABLE: &str = "API_LISTEN_ADDRESS";
 const BASE_PATH_VARIABLE: &str = "API_BASE_PATH";
+const DATABASE_URL_VARIABLE: &str = "DATABASE_URL";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     let address: SocketAddr = required(LISTEN_ADDRESS_VARIABLE)?;
     let base_path: BasePath = required(BASE_PATH_VARIABLE)?;
+    let database = database_from_environment()?;
     let listener = TcpListener::bind(address).await?;
-    axum::serve(listener, build_router(&base_path)?)
+    tokio::spawn(prepare(database.clone()));
+    axum::serve(listener, build_router(&base_path, database)?)
         .with_graceful_shutdown(shutdown_requested())
         .await?;
     Ok(())
+}
+
+fn database_from_environment() -> Result<Database, String> {
+    match env::var(DATABASE_URL_VARIABLE) {
+        Ok(url) if !url.is_empty() => {
+            Database::from_url(&url).map_err(|_| format!("{DATABASE_URL_VARIABLE} is not valid"))
+        }
+        _ => Ok(Database::not_set_up()),
+    }
+}
+
+async fn prepare(database: Database) {
+    if database.pool().await.is_ok() {
+        eprintln!("Storage is ready");
+    }
 }
 
 fn required<T>(variable: &str) -> Result<T, String>

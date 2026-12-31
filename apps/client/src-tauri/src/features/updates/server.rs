@@ -38,7 +38,11 @@ mod tests {
     async fn app_and_server_understand_each_other() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let server_url = format!("http://{}/codename-run", listener.local_addr().unwrap());
-        let router = codename_run_api::build_router(&"/codename-run/".parse().unwrap()).unwrap();
+        let router = codename_run_api::build_router(
+            &"/codename-run/".parse().unwrap(),
+            codename_run_api::Database::not_set_up(),
+        )
+        .unwrap();
         tokio::spawn(async move { axum::serve(listener, router).await });
 
         let check = |version| {

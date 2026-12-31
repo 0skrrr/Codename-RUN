@@ -15,7 +15,7 @@ GET /v1/compatibility?platform=android&version=0.0.1
 - The oldest supported version per platform is in `apps/api/minimum-client-versions.json`. Raise it only after the newer version is published, and then deploy the server. A test stops it from passing the current version.
 - Both sides use the types in `packages/api-contract`, and a test runs the app's check against the real server code.
 - **Changing the API:** adding response fields is safe, because older apps ignore them. Removing or renaming one needs a new path such as `/v2/…`, or a higher minimum version first.
-- The check only informs the player so far. When the first game endpoints exist, the server must refuse outdated versions there too.
+- The check only informs the player so far. When the first game endpoints exist, the server must refuse outdated versions there too. Storing [runs](runs.md) is exempt, so that a finished run is never stuck on a phone with an old app.
 
 ## How apps update
 | Platform | File | Update |
@@ -41,11 +41,12 @@ A release stops if the tag and the version differ, if the commit is not on `main
 A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and needs no signing keys. Those apps cannot update themselves, so testers install the next version by hand and uninstall the Android app first. Apps never see a test release as an update. You can also create the tag by publishing a pre-release on GitHub's releases page. The build then adds the files to it.
 
 ## Deploy the server
-The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it and sends it over SSH.
+The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it, signs it with `DEPLOY_SSH_KEY` and publishes it in the release named `server`. kopcil7 looks there about every two minutes and installs it.
 
-- The deploy key can only hand over a new server program. It cannot open a shell. The server side lives in [kopcil7-server](https://github.com/0skrrr/kopcil7-server), in `projects/codename-run`.
-- GitHub compares the server's SSH fingerprint with the one in `deploy.yml` before it sends anything.
-- If the new version does not answer, the server goes back to the previous one and the deploy fails.
+- GitHub does not connect to the server, because SSH on kopcil7 does not answer GitHub's machines.
+- kopcil7 installs only versions with a valid signature, and never an older one. The server side lives in [kopcil7-server](https://github.com/0skrrr/kopcil7-server), in `projects/codename-run`.
+- `/codename-run/health` answers with the commit that is running. The deploy waits up to ten minutes until it sees the new one, and fails otherwise.
+- If the new version does not answer, kopcil7 goes back to the previous one and does not try that build again.
 - **Temporary:** the branch of PR 7 also deploys, so the server can run before the merge. Remove it from `deploy.yml` when PR 7 is merged.
 
 ## One-time setup
@@ -53,7 +54,7 @@ Set these in the repository under **Settings → Secrets and variables → Actio
 
 | Name | Kind | What it is |
 |---|---|---|
-| `DEPLOY_SSH_KEY` | secret | Lets GitHub deploy the server |
+| `DEPLOY_SSH_KEY` | secret | Signs new server versions. Its public half is on kopcil7 |
 | `UPDATER_PUBLIC_KEY` | variable | Checks computer updates |
 | `UPDATER_PRIVATE_KEY`, `UPDATER_PRIVATE_KEY_PASSWORD` | secrets | Sign computer updates |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | secrets | Sign the Android app |
@@ -86,6 +87,8 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 | `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
 | `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
 | `release.yml` | `v*` and `test-v*` tags | Checks and builds, then a signed draft or a test release |
-| `deploy.yml` | `main`, when the server changes | Checks, build, deploy |
+| `deploy.yml` | `main`, when the server changes | Checks, build, signed `server` release, wait for kopcil7 |
 
-Actions are pinned to commits: checkout 7.0.1, setup-node 7.2.0, pnpm/action-setup 6.1.1, rust-cache 2.9.3, upload-artifact 7.0.2, download-artifact 8.0.2.
+The Android build downloads its tools from Maven, which sometimes answers "too many requests". `.github/scripts/retry-downloads.sh` then waits and tries again, up to three times. Other failures stop at once.
+
+Actions are pinned to commits: checkout 7.0.1, cache 6.1.0, setup-node 7.2.0, pnpm/action-setup 6.1.1, rust-cache 2.9.3, upload-artifact 7.0.2, download-artifact 8.0.2.
