@@ -12,6 +12,10 @@ pub use shared::{base_path::BasePath, database::Database};
 use std::sync::Arc;
 
 const HEALTH_PATH: &str = "/health";
+const RUNNING_COMMIT: &str = match option_env!("CODENAME_RUN_COMMIT") {
+    Some(commit) => commit,
+    None => "development",
+};
 
 pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, serde_json::Error> {
     let minimum_versions = Arc::new(MinimumVersions::load()?);
@@ -27,5 +31,5 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
 }
 
 async fn health() -> &'static str {
-    "ok"
+    RUNNING_COMMIT
 }
