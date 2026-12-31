@@ -49,10 +49,24 @@ jobs:
           shared-key: server
       - run: rustup target add "$TARGET"
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
+      - name: Read the server's SSH key
+        run: |
+          for attempt in 1 2 3; do
+            ssh-keyscan -T 20 -p "$SSH_PORT" -t ed25519 "$SERVER_HOST" > "$RUNNER_TEMP/known_hosts" || true
+            [ -s "$RUNNER_TEMP/known_hosts" ] && exit 0
+            echo "Attempt $attempt: no SSH answer from $SERVER_HOST:$SSH_PORT"
+          done
+          getent ahosts "$SERVER_HOST" || true
+          curl --silent --show-error --max-time 20 --output /dev/null --write-out 'HTTPS answered with %{http_code}\n' "https://$SERVER_HOST/" || true
+          echo "::error::GitHub cannot reach SSH on $SERVER_HOST:$SSH_PORT."
+          exit 1
       - name: Check the identity of the server
         run: |
-          ssh-keyscan -p "$SSH_PORT" -t ed25519 "$SERVER_HOST" > "$RUNNER_TEMP/known_hosts"
-          test "$(ssh-keygen -lf "$RUNNER_TEMP/known_hosts" | cut -d ' ' -f 2)" = "$HOST_KEY_FINGERPRINT"
+          fingerprint="$(ssh-keygen -lf "$RUNNER_TEMP/known_hosts" | cut -d ' ' -f 2)"
+          if [ "$fingerprint" != "$HOST_KEY_FINGERPRINT" ]; then
+            echo "::error::The server identified itself as $fingerprint, not $HOST_KEY_FINGERPRINT."
+            exit 1
+          fi
       - name: Send the new version
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
