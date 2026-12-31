@@ -71,6 +71,7 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd recorder -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
       - name: Record a run
+        timeout-minutes: 15
         run: |
           apk="$(find apps/client/src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk')"
           node apps/client/e2e/record-run.ts "$apk"

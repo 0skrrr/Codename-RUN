@@ -70,7 +70,9 @@ export class AppPage {
         socket.addEventListener("error", reject, { once: true });
       });
       const page = new AppPage(socket);
-      return (await page.evaluate("!document.getElementById('run').hidden")) ? page : null;
+      if (await page.evaluate("!document.getElementById('run').hidden")) return page;
+      page.close();
+      return null;
     });
   }
 

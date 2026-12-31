@@ -28,7 +28,7 @@ Only the Android app records. The computer apps hide the recording screen.
 
 **The recorder runs in its own process.** If the screen part crashes or is swiped away, recording goes on. The two sides share nothing but the file, and only the recorder writes to it while it runs.
 
-**When the phone stops the recorder:** Android may restart it, and it then continues the same run. If not, the app shows the run as interrupted, and the player continues or finishes it. The missing time becomes a gap between two segments and counts neither time nor distance.
+**When the phone stops the recorder:** Android usually restarts it, and it then continues the same run. The emulator test showed this with the app open and with the screen off; Samsung may behave differently. If not, the app shows the run as interrupted, and the player continues or finishes it. The missing time becomes a gap between two segments and counts neither time nor distance.
 
 **Time** comes from the phone's steady clock, set once when the recorder starts, so a clock change during a run doesn't matter.
 
