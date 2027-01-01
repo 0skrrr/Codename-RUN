@@ -13,6 +13,7 @@ const OPTIONS: PlayerColorOptions = {
   brightness: 0,
   hueShift: 0,
   borderTone: "same",
+  rivalOpacity: 1,
 };
 const PLAYERS = Array.from({ length: 8 }, (_, id) => ({ id, heightFactor: 1 }));
 const CENTER = latLngToCell(49.2265, 17.6667, 11);
@@ -66,6 +67,13 @@ describe("colorPlayers", () => {
     const players = colorPlayers(PLAYERS, owners, { ...OPTIONS, rivalColorCount: 3 });
 
     assert.ok(new Set(players.slice(1).map((player) => player.color)).size <= 3);
+  });
+
+  it("fades rivals but never you", () => {
+    const [you, ...rivals] = colorPlayers(PLAYERS, owners, { ...OPTIONS, rivalOpacity: 0.4 });
+
+    assert.equal(you?.opacity, 1);
+    assert.ok(rivals.every((rival) => rival.opacity === 0.4));
   });
 
   it("marks your area with a thicker border, not only with colour", () => {

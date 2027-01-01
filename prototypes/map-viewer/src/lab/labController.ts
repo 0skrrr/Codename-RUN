@@ -11,16 +11,18 @@ import {
   runFeatures,
   territoryFeatures,
   territoryOwnership,
-  tradeRouteFeatures,
   type Bounds,
 } from "./hexes.ts";
 import { addLabLayers, applyLabSettings, LAB_SOURCES, setLabData, TRADE_ROUTE_LAYERS } from "./labLayers.ts";
+import { absorbIslands } from "./islands.ts";
 import { packetFeatures, toPacketRoute, type PacketRoute } from "./packets.ts";
-import { colorPlayers, type ColoredPlayer, type PlayerColorOptions } from "./playerColors.ts";
+import { colorPlayers, type ColoredPlayer } from "./playerColors.ts";
 import { buildRoadGraph, type RoadGraph } from "./roadGraph.ts";
 import { generateScenario, usedBandwidth, YOUR_PLAYER_ID, type Scenario, type TradeRoute } from "./scenario.ts";
 import { terrainFeatures, type TerrainIndex } from "./terrain.ts";
 import { loadTerrainIndex, type LayerUrls } from "./terrainSource.ts";
+import { playerColorOptions, tileShape } from "./settingsOptions.ts";
+import { tradeRouteFeatures } from "./tradeHexes.ts";
 import { tradeRouteResolution, type SettingKey, type Settings } from "./settings.ts";
 
 export interface LabInfo {
@@ -52,11 +54,24 @@ const MILLISECONDS_PER_SECOND = 1_000;
 const CLICK_TOLERANCE_PIXELS = 6;
 const EXCLUDED_ROAD_KINDS: ReadonlySet<string> = new Set(["motorway", "motorway_link", "trunk", "trunk_link"]);
 const HEX_DATA_KEYS: ReadonlySet<SettingKey> = new Set(["hexGrid.resolution", "territory.growth"]);
-const BOARD_KEYS: ReadonlySet<SettingKey> = new Set(["board.enabled", "hexGrid.resolution"]);
+const TERRITORY_SHAPE_KEYS: ReadonlySet<SettingKey> = new Set([
+  "territory.smoothing",
+  "board.enabled",
+  "board.tileScale",
+  "board.tileRounding",
+]);
+const BOARD_KEYS: ReadonlySet<SettingKey> = new Set([
+  "board.enabled",
+  "board.tileScale",
+  "board.tileRounding",
+  "hexGrid.resolution",
+]);
 const TRADE_HEX_KEYS: ReadonlySet<SettingKey> = new Set([
   "tradeRoutes.hexFollowsGrid",
   "tradeRoutes.hexResolution",
   "tradeRoutes.widthMode",
+  "tradeRoutes.hexScale",
+  "tradeRoutes.hexRounding",
 ]);
 
 export interface TradeRouteDetails {
@@ -120,18 +135,19 @@ export async function createLab(
       territoryResolution < settings["hexGrid.resolution"]
         ? aggregateOwnership(baseOwners, territoryResolution, settings["simplify.minShare"], settings["simplify.rule"])
         : fullyOwned(baseOwners);
-    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, players));
+    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, players, settings["territory.smoothing"], tileShape(settings)));
   };
 
   const rebuildHexData = (): void => {
     const resolution = settings["hexGrid.resolution"];
-    baseOwners = fillTerritory(
+    const filled = fillTerritory(
       territoryOwnership(scenario.runs, resolution, settings["territory.growth"]),
       center(),
       settings["scenario.areaKm"] * METERS_PER_KILOMETER,
       settings["scenario.fillPercent"] / PERCENT,
       resolution,
     );
+    baseOwners = absorbIslands(filled, settings["scenario.minIslandHexes"]);
     territoryHexes = baseOwners.size;
     recolorPlayers();
     rebuildTradeRoutes();
@@ -150,6 +166,7 @@ export async function createLab(
       scenario.tradeRoutes,
       tradeRouteResolution(settings),
       settings["tradeRoutes.widthMode"] === "bandwidth",
+      { scale: settings["tradeRoutes.hexScale"], rounding: settings["tradeRoutes.hexRounding"] },
     );
     setLabData(map, LAB_SOURCES.tradeLines, trade.lines);
     setLabData(map, LAB_SOURCES.tradeCells, trade.cells);
@@ -170,7 +187,7 @@ export async function createLab(
     const index = await terrain;
     const bounds = map.getBounds().toArray().flat() as Bounds;
     const resolution = boardResolution(bounds, currentDisplayResolution(), MAX_GRID_CELLS);
-    setLabData(map, LAB_SOURCES.terrain, terrainFeatures(index, bounds, resolution));
+    setLabData(map, LAB_SOURCES.terrain, terrainFeatures(index, bounds, resolution, tileShape(settings)));
   };
 
   const reportInfo = (): void => {
@@ -222,7 +239,7 @@ export async function createLab(
       const simplifyChanged = changedKey?.startsWith("simplify.") ?? false;
       if (scenarioChanged || (changedKey !== undefined && HEX_DATA_KEYS.has(changedKey))) rebuildHexData();
       else if (changedKey?.startsWith("colors.")) recolorPlayers();
-      else if (simplifyChanged) rebuildTerritory();
+      else if (simplifyChanged || (changedKey !== undefined && TERRITORY_SHAPE_KEYS.has(changedKey))) rebuildTerritory();
       else if (changedKey !== undefined && TRADE_HEX_KEYS.has(changedKey)) rebuildTradeRoutes();
       if (changedKey === undefined || changedKey === "hexGrid.resolution" || simplifyChanged) rebuildGrid();
       if (changedKey === undefined || BOARD_KEYS.has(changedKey) || simplifyChanged) void rebuildBoard();
@@ -255,19 +272,6 @@ async function loadWalkableRoads(url: string): Promise<LngLat[][]> {
   } catch {
     return [];
   }
-}
-
-function playerColorOptions(settings: Settings): PlayerColorOptions {
-  return {
-    palette: settings["colors.palette"],
-    isYourColorFixed: settings["colors.highlightYou"],
-    yourColor: settings["colors.yourColor"],
-    rivalColorCount: settings["colors.rivalCount"],
-    strength: settings["colors.strength"],
-    brightness: settings["colors.brightness"],
-    hueShift: settings["colors.hueShift"],
-    borderTone: settings["colors.borderTone"],
-  };
 }
 
 function routeDetails(route: TradeRoute, bandwidthHere: number): TradeRouteDetails {

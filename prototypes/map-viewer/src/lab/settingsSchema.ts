@@ -2,7 +2,7 @@ import type { BASE_MAP_THEMES } from "../basemapPalettes.ts";
 import type { BorderTone, PlayerPalette } from "./playerColors.ts";
 
 export const VIEW_MODES = ["flat", "extruded"] as const;
-export const TERRITORY_STYLES = ["fill", "outline", "fillOutline"] as const;
+export const TERRITORY_STYLES = ["fill", "outline", "fillOutline", "glow"] as const;
 export const TERRITORY_BORDERS = ["perHex", "merged"] as const;
 export const RUN_STYLES = ["line", "hexes", "both"] as const;
 export const SIMPLIFY_RULES = ["mostOfClaimed", "majorityOfArea", "leaderOfMostlyClaimed"] as const;
@@ -22,6 +22,9 @@ export interface Settings {
   "board.paths": boolean;
   "board.roadWidth": number;
   "board.roadOpacity": number;
+  "board.minorRoadsZoom": number;
+  "board.tileScale": number;
+  "board.tileRounding": number;
   "hexGrid.enabled": boolean;
   "hexGrid.resolution": number;
   "hexGrid.lineColor": string;
@@ -32,6 +35,8 @@ export interface Settings {
   "territory.border": (typeof TERRITORY_BORDERS)[number];
   "territory.fillOpacity": number;
   "territory.outlineWidth": number;
+  "territory.glowWidth": number;
+  "territory.smoothing": number;
   "territory.growth": number;
   "territory.height": number;
   "territory.heightByPlayer": boolean;
@@ -43,6 +48,7 @@ export interface Settings {
   "colors.brightness": number;
   "colors.hueShift": number;
   "colors.borderTone": BorderTone;
+  "colors.rivalOpacity": number;
   "simplify.enabled": boolean;
   "simplify.minHexPixels": number;
   "simplify.rule": (typeof SIMPLIFY_RULES)[number];
@@ -59,6 +65,9 @@ export interface Settings {
   "tradeRoutes.hexFollowsGrid": boolean;
   "tradeRoutes.hexResolution": number;
   "tradeRoutes.opacity": number;
+  "tradeRoutes.othersOpacity": number;
+  "tradeRoutes.hexScale": number;
+  "tradeRoutes.hexRounding": number;
   "tradeRoutes.widthMode": (typeof TRADE_WIDTH_MODES)[number];
   "tradeRoutes.minWidth": number;
   "tradeRoutes.maxWidth": number;
@@ -79,6 +88,7 @@ export interface Settings {
   "scenario.bandwidthVariation": number;
   "scenario.areaKm": number;
   "scenario.fillPercent": number;
+  "scenario.minIslandHexes": number;
   "scenario.centerLongitude": number;
   "scenario.centerLatitude": number;
 }
@@ -99,6 +109,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "board.paths": true,
   "board.roadWidth": 1,
   "board.roadOpacity": 0.8,
+  "board.minorRoadsZoom": 11,
+  "board.tileScale": 1,
+  "board.tileRounding": 0,
   "hexGrid.enabled": true,
   "hexGrid.resolution": 11,
   "hexGrid.lineColor": "#5b5b5b",
@@ -109,6 +122,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "territory.border": "merged",
   "territory.fillOpacity": 0.45,
   "territory.outlineWidth": 2,
+  "territory.glowWidth": 14,
+  "territory.smoothing": 0,
   "territory.growth": 1,
   "territory.height": 30,
   "territory.heightByPlayer": false,
@@ -120,6 +135,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "colors.brightness": 0,
   "colors.hueShift": 0,
   "colors.borderTone": "same",
+  "colors.rivalOpacity": 1,
   "simplify.enabled": true,
   "simplify.minHexPixels": 14,
   "simplify.rule": "majorityOfArea",
@@ -136,6 +152,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "tradeRoutes.hexFollowsGrid": true,
   "tradeRoutes.hexResolution": 11,
   "tradeRoutes.opacity": 0.6,
+  "tradeRoutes.othersOpacity": 1,
+  "tradeRoutes.hexScale": 1,
+  "tradeRoutes.hexRounding": 0,
   "tradeRoutes.widthMode": "bandwidth",
   "tradeRoutes.minWidth": 2,
   "tradeRoutes.maxWidth": 12,
@@ -156,6 +175,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "scenario.bandwidthVariation": 70,
   "scenario.areaKm": 3,
   "scenario.fillPercent": 0,
+  "scenario.minIslandHexes": 0,
   "scenario.centerLongitude": ZLIN_CITY_CENTER.longitude,
   "scenario.centerLatitude": ZLIN_CITY_CENTER.latitude,
 };

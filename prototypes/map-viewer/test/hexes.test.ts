@@ -12,8 +12,8 @@ import {
   gridFeatures,
   pathCells,
   territoryOwnership,
-  tradeRouteFeatures,
 } from "../src/lab/hexes.ts";
+import { tradeRouteFeatures } from "../src/lab/tradeHexes.ts";
 import type { TradeSegment } from "../src/lab/scenario.ts";
 
 const RESOLUTION = 11;
@@ -210,8 +210,9 @@ describe("fillTerritory with tiny hexes", () => {
 
 describe("tradeRouteFeatures", () => {
   const segment = (bandwidth: number, bandwidthShare: number) => ({ path: LINE, bandwidth, bandwidthShare });
-  const routeWith = (id: number, segments: TradeSegment[]) => ({
+  const routeWith = (id: number, segments: TradeSegment[], isYours = false) => ({
     id,
+    isYours,
     path: LINE,
     segments,
     bandwidth: 100_000,
@@ -233,6 +234,13 @@ describe("tradeRouteFeatures", () => {
 
     assert.equal(cells.length, new Set(pathCells(LINE, RESOLUTION)).size);
     assert.ok(cells.every((cell) => cell.properties["routeId"] === 1));
+  });
+
+  it("keeps your own route on top of a wider one", () => {
+    const routes = [routeWith(0, [segment(100_000, 0)], true), routeWith(1, [segment(900_000, 0.7)])];
+    const cells = tradeRouteFeatures(routes, RESOLUTION).cells.features;
+
+    assert.ok(cells.every((cell) => cell.properties["routeId"] === 0));
   });
 
   it("draws narrower parts as smaller hexes when sized by bandwidth", () => {

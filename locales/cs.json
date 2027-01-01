@@ -160,5 +160,16 @@
   "lab.option.cool": "Soupeři studení, ty teplý tón",
   "lab.option.same": "Stejná jako území",
   "lab.option.darker": "Tmavší",
-  "lab.option.lighter": "Světlejší"
+  "lab.option.lighter": "Světlejší",
+  "lab.control.board.minorRoadsZoom": "Malé ulice od přiblížení",
+  "lab.control.board.tileScale": "Velikost dlaždic (mezery mezi hexy)",
+  "lab.control.board.tileRounding": "Zaoblení rohů dlaždic",
+  "lab.control.territory.glowWidth": "Šířka záře uvnitř hranice",
+  "lab.control.territory.smoothing": "Vyhladit hranice",
+  "lab.control.colors.rivalOpacity": "Viditelnost soupeřů",
+  "lab.control.tradeRoutes.othersOpacity": "Viditelnost cizích cest",
+  "lab.control.tradeRoutes.hexScale": "Velikost hexů na cestě",
+  "lab.control.tradeRoutes.hexRounding": "Zaoblení hexů na cestě",
+  "lab.control.scenario.minIslandHexes": "Sloučit ostrůvky menší než (hexy)",
+  "lab.option.glow": "Zářící hranice, jemný vnitřek"
 }

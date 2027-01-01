@@ -12,6 +12,7 @@ export interface ColoredPlayer extends Player {
   color: string;
   borderColor: string;
   borderScale: number;
+  opacity: number;
 }
 
 export interface PlayerColorOptions {
@@ -23,6 +24,7 @@ export interface PlayerColorOptions {
   brightness: number;
   hueShift: number;
   borderTone: BorderTone;
+  rivalOpacity: number;
 }
 
 const PALETTE_COLORS: Readonly<Record<PlayerPalette, readonly string[]>> = {
@@ -64,7 +66,13 @@ export function colorPlayers(
   return players.map((player) => {
     const color = palette[slots?.[player.id] ?? player.id] as string;
     const isHighlighted = options.isYourColorFixed && player.id === YOUR_PLAYER_ID;
-    return { ...player, color, borderColor: borderOf(color, options.borderTone), borderScale: isHighlighted ? YOUR_BORDER_SCALE : 1 };
+    return {
+      ...player,
+      color,
+      borderColor: borderOf(color, options.borderTone),
+      borderScale: isHighlighted ? YOUR_BORDER_SCALE : 1,
+      opacity: player.id === YOUR_PLAYER_ID ? 1 : options.rivalOpacity,
+    };
   });
 }
 

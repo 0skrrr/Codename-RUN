@@ -63,22 +63,21 @@ The viewer's **Hex lab** panel is for deciding how the game should look. Every v
 |---|---|
 | View | Flat top-down or 2.5D raised hexes, camera tilt |
 | Base map | Map colours (dark *night* by default to match the panel's Adris.dev look, standard OSM, soft *paper*, bright *playful*, deep violet *arcade*), fade the map, 3D buildings |
-| Game board | Draw the town as hex terrain tiles (water, forest, green, built-up, open) instead of the detailed map, show roads and paths on top, road width and opacity |
+| Game board | Draw the town as hex terrain tiles (water, forest, green, built-up, open) instead of the detailed map, show roads and paths on top, road width and opacity, zoom at which small streets appear, tile size (gaps) and rounded corners |
 | Hex grid | On/off, hex size (H3 resolution 7–13, shown as edge length in metres), line colour, width, opacity |
-| Territories | Fill / border / both, border around every hex or around the whole area, opacity, border width, how far territory spreads around a run, height in 2.5D, different height per player |
-| Player colours | Palette (pastel, vivid, candy, cool rivals), your own colour kept away from rivals, number of rival colours, colour strength, brightness, turning the whole colour wheel, border tone |
+| Territories | Fill / border / both / glowing border with a soft inside, glow width, smooth borders, border around every hex or around the whole area, opacity, border width, how far territory spreads around a run, height in 2.5D, different height per player |
+| Player colours | Palette (pastel, vivid, candy, cool rivals), your own colour kept away from rivals, number of rival colours, colour strength, brightness, turning the whole colour wheel, border tone, how visible rivals are |
 | Zoomed-out view | Simplify into bigger hexes when zoomed out, smallest hex size on screen, minimum dominance to colour a hex, fade contested areas, grid follows the simplified size |
 | Runs | Line / hexes it crossed / both, width, opacity, dashed |
-| Trade routes | Line / chain of hexes / both, hex chain at the grid's hex size or its own (H3 resolution 7–13), opacity (default 0.6, so routes stay readable inside and outside territories without outshining them; moving packets stay fully visible), width fixed or by bandwidth, colour fixed or low→high bandwidth gradient, hex edge colour, height in 2.5D, your moving shipments as resource icons, with speed and icon size; click a route for capacity and usage |
-| Demo scenario | Random seed, up to 200 players, runs per player, run length, number of trade routes (up to 60), how much bandwidth varies along a route, play area radius, % of the map filled by territories, "generate around current view" |
+| Trade routes | Line / chain of hexes / both, hex chain at the grid's hex size or its own (H3 resolution 7–13), opacity (default 0.6, so routes stay readable inside and outside territories without outshining them; moving packets stay fully visible), width fixed or by bandwidth, colour fixed or low→high bandwidth gradient, hex edge colour, hex size and rounding, how visible other players' routes are, height in 2.5D, your moving shipments as resource icons, with speed and icon size; click a route for capacity and usage |
+| Demo scenario | Random seed, up to 200 players, runs per player, run length, number of trade routes (up to 60), how much bandwidth varies along a route, play area radius, % of the map filled by territories, merging small islands, "generate around current view" |
 
 ### Ready-made looks
-Six presets in `prototypes/map-viewer/presets/` are a starting point; load them with *Load* in the Presets group.
+Five presets in `prototypes/map-viewer/presets/` are a starting point; load them with *Load* in the Presets group.
 - **night-board:** dark map, 2.5D with low raised territories and 3D buildings, white trade routes. Player colours glow against the dark ground, and white flows can't be mistaken for any player.
 - **game-board:** the town as dark hex tiles, filled with 30 players' territories and 24 trade routes drawn as hexes that grow and shrink with their bandwidth. Roads and paths stay visible on top as running references.
-- **playful-board:** the suggested look. Light board, warm orange for you, cool rivals, dark indigo trade routes, white roads.
-- **party-board:** the same board with every rival in a different bright colour.
-- **arcade-board:** bright colours on deep violet with white trade routes.
+- **playful-board:** the suggested look. Soft light ground, your land in warm orange, quiet cool rivals with glowing borders, your trade routes in dark indigo.
+- **arcade-board:** the same composition on deep navy, with brighter borders and light trade routes.
 - **paper-board:** the same scenario flat on soft, light map colours with charcoal trade routes.
 
 Why custom map colours: the standard OSM palette is saturated (green forests, salmon paths, purple borders), so player colours fight it even when the map is faded. The *paper* and *night* palettes keep the same layers but move everything to near-neutral tones, leaving strong colour to the game.
@@ -128,7 +127,8 @@ Add a key to `Settings`, a default to `DEFAULT_SETTINGS` and a control to `CONTR
 ### Player colours
 The game should feel playful, active and encouraging. What the colour choices rest on:
 
-- **Clear, bright colours.** People rate saturated, bright colours as more pleasant and more activating ([Wilms and Oberfeld 2018](https://link.springer.com/article/10.1007%2Fs00426-017-0880-8)). The first game board put pale pastels at 55% opacity over near-black tiles, which mixes into greyish, muddy tones. The new looks put clear colours at about 80% over light tiles. Colour alone is not proven to change how a game feels: a small study of 21 teenagers playing a mobile game [found no overall effect](https://arxiv.org/pdf/2402.19064).
+- **Clear, bright colours, used sparingly.** People rate saturated, bright colours as more pleasant and more activating ([Wilms and Oberfeld 2018](https://link.springer.com/article/10.1007%2Fs00426-017-0880-8)), but on maps strong colours work best in small areas on a quiet ground ([Ordnance Survey](https://docs.os.uk/more-than-maps/geographic-data-visualisation/guide-to-cartography/colour)). Two earlier tries failed on this: pale pastels over near-black turned to mud, and bright solid fills for 30 players became a patchwork with no focus. Colour alone is not proven to change how a game feels: a small study of 21 teenagers playing a mobile game [found no overall effect](https://arxiv.org/pdf/2402.19064).
+- **One focus.** Only your land and your trade routes are strong. Rivals are a tint with a coloured border, other routes are faint, small streets appear when you zoom in, and some land is left unclaimed.
 - **Warm for you, cool for rivals.** In the same 2018 study arousal rose from blue and green to red. Orange belongs only to you, so your land is found at a glance. Rivals closer than 24° to your hue on the colour wheel are skipped.
 - **Few colours.** Maps get hard to read with too many colours ([Ordnance Survey](https://docs.os.uk/more-than-maps/geographic-data-visualisation/guide-to-cartography/colour)). With fewer rival colours than rivals, players share colours, and the lab picks them so that touching territories differ whenever there are enough colours.
 - **Not colour alone.** Your area also has a thicker border, for players who see colours differently.

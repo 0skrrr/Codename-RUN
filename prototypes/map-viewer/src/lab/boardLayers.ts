@@ -13,6 +13,7 @@ const LAYER = {
 } as const;
 
 const PATHS_MIN_ZOOM = 13;
+const ROAD_FADE_ZOOMS = 0.5;
 const MAIN_ROAD_KINDS = [...MAJOR_ROAD_KINDS, ...SECONDARY_ROAD_KINDS];
 const IS_PATH: ExpressionSpecification = ["in", ["get", "kind"], ["literal", PATH_KINDS]];
 const IS_MAIN_ROAD: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MAIN_ROAD_KINDS]];
@@ -45,12 +46,17 @@ export function applyBoard(map: MapLibreMap, settings: Settings): void {
   map.setPaintProperty(LAYER.roadCasing, "line-color", palette.casing);
   map.setPaintProperty(LAYER.paths, "line-color", palette.path);
   for (const layerId of [LAYER.roads, LAYER.roadCasing, LAYER.paths]) {
-    map.setPaintProperty(layerId, "line-opacity", settings["board.roadOpacity"]);
+    map.setPaintProperty(layerId, "line-opacity", roadOpacity(settings["board.roadOpacity"], settings["board.minorRoadsZoom"]));
   }
   const width = settings["board.roadWidth"];
   map.setPaintProperty(LAYER.roads, "line-width", roadWidth(width, 0));
   map.setPaintProperty(LAYER.roadCasing, "line-width", roadWidth(width, 1));
   map.setPaintProperty(LAYER.paths, "line-width", ["interpolate", ["linear"], ["zoom"], 13, width * 0.6, 17, width * 2]);
+}
+
+function roadOpacity(opacity: number, minorRoadsZoom: number): ExpressionSpecification {
+  const onlyMainRoads: ExpressionSpecification = ["case", IS_MAIN_ROAD, opacity, 0];
+  return ["interpolate", ["linear"], ["zoom"], minorRoadsZoom - ROAD_FADE_ZOOMS, onlyMainRoads, minorRoadsZoom, opacity];
 }
 
 function terrainColor(palette: BoardPalette): ExpressionSpecification {

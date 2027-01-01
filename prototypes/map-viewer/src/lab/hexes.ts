@@ -14,7 +14,8 @@ import {
 } from "h3-js";
 import { featureCollection, type LabFeature, type LabFeatureCollection, type LngLat } from "./geo.ts";
 import type { ColoredPlayer } from "./playerColors.ts";
-import type { Run, TradeRoute } from "./scenario.ts";
+import { FULL_TILE, smoothRing, tileRing, type TileShape } from "./shapes.ts";
+import type { Run } from "./scenario.ts";
 
 export type Bounds = [west: number, south: number, east: number, north: number];
 
@@ -30,7 +31,6 @@ const MAX_FILL_CELLS = 150_000;
 const CIRCLE_SEGMENTS = 64;
 const METERS_PER_DEGREE_LATITUDE = 111_320;
 
-const MIN_TRADE_HEX_SCALE = 0.3;
 const PATH_CELL_WEIGHT = 3;
 const GROWTH_CELL_WEIGHT = 1;
 const KILOMETERS_PER_DEGREE_LATITUDE = 111.32;
@@ -134,13 +134,18 @@ export function displayResolution(
   return resolution;
 }
 
-export function territoryFeatures(owned: ReadonlyMap<string, OwnedCell>, players: readonly ColoredPlayer[]): LabFeatureCollection {
+export function territoryFeatures(
+  owned: ReadonlyMap<string, OwnedCell>,
+  players: readonly ColoredPlayer[],
+  smoothing = 0,
+  shape: TileShape = FULL_TILE,
+): LabFeatureCollection {
   const features: LabFeature[] = [];
   const cellsByPlayer = new Map<number, string[]>();
   for (const [cell, { playerId, share }] of owned) {
     const player = players[playerId];
     if (!player) continue;
-    features.push(cellFeature(cell, { shape: "cell", ...playerProperties(player), share }));
+    features.push(cellFeature(cell, { shape: "cell", ...playerProperties(player), share }, shape));
     const playerCells = cellsByPlayer.get(playerId);
     if (playerCells) playerCells.push(cell);
     else cellsByPlayer.set(playerId, [cell]);
@@ -149,15 +154,19 @@ export function territoryFeatures(owned: ReadonlyMap<string, OwnedCell>, players
     const player = players[playerId] as ColoredPlayer;
     features.push({
       type: "Feature",
-      geometry: { type: "MultiPolygon", coordinates: cellsToMultiPolygon(cells, true) as LngLat[][][] },
+      geometry: { type: "MultiPolygon", coordinates: smoothAreas(cellsToMultiPolygon(cells, true) as LngLat[][][], smoothing) },
       properties: { shape: "merged", ...playerProperties(player) },
     });
   }
   return featureCollection(features);
 }
 
-function playerProperties({ color, borderColor, borderScale, heightFactor }: ColoredPlayer): LabFeature["properties"] {
-  return { color, borderColor, borderScale, heightFactor };
+function smoothAreas(areas: LngLat[][][], passes: number): LngLat[][][] {
+  return passes === 0 ? areas : areas.map((rings) => rings.map((ring) => smoothRing(ring, passes)));
+}
+
+function playerProperties({ color, borderColor, borderScale, opacity, heightFactor }: ColoredPlayer): LabFeature["properties"] {
+  return { color, borderColor, borderScale, opacity, heightFactor };
 }
 
 export function runFeatures(
@@ -172,29 +181,6 @@ export function runFeatures(
     lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: run.path }, properties: { color } });
     for (const cell of new Set(pathCells(run.path, resolution))) cells.push(cellFeature(cell, { color }));
   }
-  return { lines: featureCollection(lines), cells: featureCollection(cells) };
-}
-
-export function tradeRouteFeatures(
-  routes: readonly TradeRoute[],
-  resolution: number,
-  isSizedByBandwidth = false,
-): { lines: LabFeatureCollection; cells: LabFeatureCollection } {
-  const lines: LabFeature[] = [];
-  const widestByCell = new Map<string, { routeId: number; bandwidth: number; share: number }>();
-  for (const route of routes) {
-    for (const segment of route.segments) {
-      const properties = { routeId: route.id, bandwidth: segment.bandwidth, share: segment.bandwidthShare };
-      lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: segment.path }, properties });
-      for (const cell of pathCells(segment.path, resolution)) {
-        if (segment.bandwidth > (widestByCell.get(cell)?.bandwidth ?? 0)) widestByCell.set(cell, properties);
-      }
-    }
-  }
-  const cells = [...widestByCell].map(([cell, properties]) => {
-    const scale = isSizedByBandwidth ? MIN_TRADE_HEX_SCALE + (1 - MIN_TRADE_HEX_SCALE) * properties.share : 1;
-    return cellFeature(cell, properties, scale);
-  });
   return { lines: featureCollection(lines), cells: featureCollection(cells) };
 }
 
@@ -251,11 +237,8 @@ function strongestPlayer(scores: ReadonlyMap<number, number>): number {
   return best;
 }
 
-export function cellFeature(cell: string, properties: Record<string, string | number>, scale = 1): LabFeature {
-  const [latitude, longitude] = cellToLatLng(cell);
-  const boundary = cellToBoundary(cell, true) as LngLat[];
-  const ring = boundary.map(([x, y]): LngLat => [longitude + (x - longitude) * scale, latitude + (y - latitude) * scale]);
-  return { type: "Feature", geometry: { type: "Polygon", coordinates: [scale === 1 ? boundary : ring] }, properties };
+export function cellFeature(cell: string, properties: Record<string, string | number>, shape: TileShape = FULL_TILE): LabFeature {
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [tileRing(cell, shape)] }, properties };
 }
 
 export function playAreaCells(center: LngLat, radiusMeters: number, resolution: number): string[] {

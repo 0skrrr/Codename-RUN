@@ -160,5 +160,16 @@
   "lab.option.cool": "Cool rivals, warm you",
   "lab.option.same": "Same as the area",
   "lab.option.darker": "Darker",
-  "lab.option.lighter": "Lighter"
+  "lab.option.lighter": "Lighter",
+  "lab.control.board.minorRoadsZoom": "Small streets appear from zoom",
+  "lab.control.board.tileScale": "Tile size (gaps between hexes)",
+  "lab.control.board.tileRounding": "Rounded tile corners",
+  "lab.control.territory.glowWidth": "Glow width inside the border",
+  "lab.control.territory.smoothing": "Smooth borders",
+  "lab.control.colors.rivalOpacity": "Rival visibility",
+  "lab.control.tradeRoutes.othersOpacity": "Visibility of routes that aren't yours",
+  "lab.control.tradeRoutes.hexScale": "Hex size on the route",
+  "lab.control.tradeRoutes.hexRounding": "Rounded route hexes",
+  "lab.control.scenario.minIslandHexes": "Merge islands smaller than (hexes)",
+  "lab.option.glow": "Glowing border, soft inside"
 }

@@ -1,6 +1,7 @@
 import { cellToLatLng, latLngToCell, polygonToCells } from "h3-js";
 import { featureCollection, type LabFeatureCollection, type LngLat } from "./geo.ts";
 import { cellFeature, pathCells, type Bounds } from "./hexes.ts";
+import { FULL_TILE, type TileShape } from "./shapes.ts";
 
 export const TERRAINS = ["water", "forest", "green", "built", "open"] as const;
 export type Terrain = (typeof TERRAINS)[number];
@@ -100,7 +101,7 @@ export function createTerrainIndex(input: TerrainInput): TerrainIndex {
   };
 }
 
-export function terrainFeatures(index: TerrainIndex, bounds: Bounds, resolution: number): LabFeatureCollection {
+export function terrainFeatures(index: TerrainIndex, bounds: Bounds, resolution: number, shape: TileShape = FULL_TILE): LabFeatureCollection {
   const [west, south, east, north] = bounds;
   const ring: LngLat[] = [
     [west, south],
@@ -110,7 +111,7 @@ export function terrainFeatures(index: TerrainIndex, bounds: Bounds, resolution:
     [west, south],
   ];
   const cells = polygonToCells([ring], resolution, true);
-  return featureCollection(cells.map((cell) => cellFeature(cell, { terrain: index.terrainOf(cell, resolution) })));
+  return featureCollection(cells.map((cell) => cellFeature(cell, { terrain: index.terrainOf(cell, resolution) }, shape)));
 }
 
 function landcoverTerrain(kind: string): Terrain | undefined {

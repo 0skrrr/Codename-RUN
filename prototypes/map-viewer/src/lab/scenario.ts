@@ -31,6 +31,7 @@ export interface TradeSegment {
 
 export interface TradeRoute {
   id: number;
+  isYours: boolean;
   path: LngLat[];
   segments: TradeSegment[];
   bandwidth: number;
@@ -86,6 +87,7 @@ export function generateScenario(graph: RoadGraph, options: ScenarioOptions): Sc
     }
   }
 
+  const yourHome = runs.find((run) => run.playerId === YOUR_PLAYER_ID)?.path[0];
   const tradeRoutes: TradeRoute[] = [];
   for (let id = 0; id < options.tradeRoutes; id++) {
     const start = pickStartVertex(graph, random);
@@ -97,6 +99,7 @@ export function generateScenario(graph: RoadGraph, options: ScenarioOptions): Sc
     const bandwidth = bandwidthFromExponent(exponent);
     tradeRoutes.push({
       id,
+      isYours: yourHome !== undefined && [path[0], path[path.length - 1]].includes(yourHome),
       path,
       segments: tradeSegments(path, exponent, options.bandwidthVariation, segmentRandom),
       bandwidth,
