@@ -1,4 +1,4 @@
-import type { LngLat } from "./geo.ts";
+import { distanceMeters, type LngLat } from "./geo.ts";
 import { pickIndex, seededRandom, type Random } from "./random.ts";
 import { pickStartVertex, randomWalk, shortestPath, type RoadGraph } from "./roadGraph.ts";
 
@@ -24,9 +24,16 @@ export interface Shipment {
   amount: number;
 }
 
+export interface TradeSegment {
+  path: LngLat[];
+  bandwidth: number;
+  bandwidthShare: number;
+}
+
 export interface TradeRoute {
   id: number;
   path: LngLat[];
+  segments: TradeSegment[];
   bandwidth: number;
   bandwidthShare: number;
   shipments: Shipment[];
@@ -44,6 +51,7 @@ export interface ScenarioOptions {
   runsPerPlayer: number;
   runLengthMeters: number;
   tradeRoutes: number;
+  bandwidthVariation: number;
 }
 
 export const PLAYER_COLORS = [
@@ -78,9 +86,11 @@ const USAGE_RANGE = 0.75;
 const MIN_HEIGHT_FACTOR = 0.4;
 const HEIGHT_FACTOR_RANGE = 1.2;
 const TRADE_ROUTE_LENGTH_FACTOR = 1.5;
+const TRADE_SEGMENT_METERS = 400;
 
 export function generateScenario(graph: RoadGraph, options: ScenarioOptions): Scenario {
   const random = seededRandom(options.seed);
+  const segmentRandom = seededRandom(options.seed);
   const players: Player[] = [];
   const runs: Run[] = [];
   const homes: number[] = [];
@@ -107,17 +117,54 @@ export function generateScenario(graph: RoadGraph, options: ScenarioOptions): Sc
     const path =
       connectingPath(graph, homes, random) ??
       randomWalk(graph, start, options.runLengthMeters * TRADE_ROUTE_LENGTH_FACTOR, random);
-    const bandwidth = Math.round(10 ** exponent / BANDWIDTH_ROUNDING) * BANDWIDTH_ROUNDING;
+    const bandwidth = bandwidthFromExponent(exponent);
     tradeRoutes.push({
       id,
       path,
+      segments: tradeSegments(path, exponent, options.bandwidthVariation, segmentRandom),
       bandwidth,
-      bandwidthShare: (exponent - MIN_BANDWIDTH_EXPONENT) / BANDWIDTH_EXPONENT_RANGE,
+      bandwidthShare: shareFromExponent(exponent),
       shipments: randomShipments(bandwidth, players.length, random),
     });
   }
 
   return { players, runs: runs.filter((run) => run.path.length > 1), tradeRoutes };
+}
+
+function bandwidthFromExponent(exponent: number): number {
+  return Math.round(10 ** exponent / BANDWIDTH_ROUNDING) * BANDWIDTH_ROUNDING;
+}
+
+function shareFromExponent(exponent: number): number {
+  return (exponent - MIN_BANDWIDTH_EXPONENT) / BANDWIDTH_EXPONENT_RANGE;
+}
+
+function tradeSegments(path: readonly LngLat[], narrowestExponent: number, variation: number, random: Random): TradeSegment[] {
+  const pieces = splitPath(path, TRADE_SEGMENT_METERS);
+  const narrowestPiece = pickIndex(random, pieces.length);
+  const headroom = MIN_BANDWIDTH_EXPONENT + BANDWIDTH_EXPONENT_RANGE - narrowestExponent;
+  return pieces.map((piece, index) => {
+    const extra = index === narrowestPiece ? 0 : random() * variation * headroom;
+    const exponent = narrowestExponent + extra;
+    return { path: piece, bandwidth: bandwidthFromExponent(exponent), bandwidthShare: shareFromExponent(exponent) };
+  });
+}
+
+function splitPath(path: readonly LngLat[], pieceMeters: number): LngLat[][] {
+  const pieces: LngLat[][] = [];
+  let piece: LngLat[] = [];
+  let length = 0;
+  for (const point of path) {
+    const previous = piece[piece.length - 1];
+    if (previous) length += distanceMeters(previous, point);
+    piece.push(point);
+    if (length < pieceMeters) continue;
+    pieces.push(piece);
+    piece = [point];
+    length = 0;
+  }
+  if (piece.length > 1 || pieces.length === 0) pieces.push(piece);
+  return pieces;
 }
 
 function connectingPath(graph: RoadGraph, homes: readonly number[], random: Random): LngLat[] | undefined {

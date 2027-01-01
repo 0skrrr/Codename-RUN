@@ -4,13 +4,15 @@ import type {
   LayerSpecification,
   Map as MapLibreMap,
 } from "maplibre-gl";
-import { BASE_MAP_PALETTES } from "../basemapPalettes.ts";
+import { BASE_MAP_PALETTES, BOARD_PALETTES } from "../basemapPalettes.ts";
 import { themePaint } from "../mapStyle.ts";
+import { applyBoard, boardRoadLayers, boardTileLayer, TERRAIN_SOURCE } from "./boardLayers.ts";
 import { featureCollection, type LabFeatureCollection } from "./geo.ts";
 import { addResourceIcons } from "./resourceIcons.ts";
 import type { Settings } from "./settings.ts";
 
 export const LAB_SOURCES = {
+  terrain: TERRAIN_SOURCE,
   grid: "lab-grid",
   territory: "lab-territory",
   runLines: "lab-run-lines",
@@ -30,6 +32,7 @@ const LAYER = {
   runCells: "lab-run-cells",
   runLine: "lab-run-line",
   tradeCells: "lab-trade-cells",
+  tradeCellOutline: "lab-trade-cell-outline",
   tradeExtrusion: "lab-trade-extrusion",
   tradeLine: "lab-trade-line",
   packets: "lab-packets",
@@ -37,6 +40,8 @@ const LAYER = {
 } as const;
 
 const BUILDINGS_SOURCE = "osm-buildings";
+const ROADS_SOURCE = "osm-roads";
+const TRADE_HEX_OUTLINE_WIDTH = 1.5;
 const BUILDINGS_MIN_ZOOM = 13;
 const PACKET_SIZE_FOR_FULL_ICON = 4;
 const RUN_CELL_OPACITY_FACTOR = 0.5;
@@ -57,7 +62,7 @@ export function addLabLayers(map: MapLibreMap): void {
   for (const source of Object.values(LAB_SOURCES)) {
     map.addSource(source, { type: "geojson", data: featureCollection([]) });
   }
-  for (const layer of labLayerSpecifications(map.getSource(BUILDINGS_SOURCE) !== undefined)) map.addLayer(layer);
+  for (const layer of labLayerSpecifications(map.getSource(BUILDINGS_SOURCE) !== undefined, map.getSource(ROADS_SOURCE) !== undefined)) map.addLayer(layer);
 }
 
 export function setLabData(map: MapLibreMap, source: LabSource, data: LabFeatureCollection): void {
@@ -67,6 +72,7 @@ export function setLabData(map: MapLibreMap, source: LabSource, data: LabFeature
 export function applyLabSettings(map: MapLibreMap, settings: Settings, baseLayerIds: readonly string[]): void {
   const extruded = settings["view.mode"] === "extruded";
   applyBaseMap(map, settings, baseLayerIds, extruded);
+  applyBoard(map, settings);
   applyGrid(map, settings);
   applyTerritory(map, settings, extruded);
   applyRuns(map, settings);
@@ -141,6 +147,8 @@ function applyTradeRoutes(map: MapLibreMap, settings: Settings, extruded: boolea
   const showCells = enabled && style !== "line";
   setVisible(map, LAYER.tradeLine, enabled && style !== "hexChain");
   setVisible(map, LAYER.tradeCells, showCells && !extruded);
+  setVisible(map, LAYER.tradeCellOutline, showCells && !extruded);
+  map.setPaintProperty(LAYER.tradeCellOutline, "line-color", BOARD_PALETTES[settings["baseMap.theme"]].casing);
   setVisible(map, LAYER.tradeExtrusion, showCells && extruded);
   setVisible(map, LAYER.packets, enabled && settings["tradeRoutes.packets"]);
 
@@ -184,9 +192,10 @@ function setVisible(map: MapLibreMap, layerId: string, visible: boolean): void {
   if (map.getLayer(layerId)) map.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
 }
 
-function labLayerSpecifications(hasBuildings: boolean): LayerSpecification[] {
+function labLayerSpecifications(hasBuildings: boolean, hasRoads: boolean): LayerSpecification[] {
   const color: ExpressionSpecification = ["get", "color"];
   const layers: LayerSpecification[] = [
+    boardTileLayer(),
     { id: LAYER.grid, type: "line", source: LAB_SOURCES.grid, paint: {} },
     { id: LAYER.territoryFill, type: "fill", source: LAB_SOURCES.territory, filter: ["==", ["get", "shape"], "cell"], paint: { "fill-color": color } },
     {
@@ -197,8 +206,10 @@ function labLayerSpecifications(hasBuildings: boolean): LayerSpecification[] {
       paint: { "fill-extrusion-color": color, "fill-extrusion-base": 0 },
     },
     { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": color } },
+    ...(hasRoads ? boardRoadLayers() : []),
     { id: LAYER.runCells, type: "fill", source: LAB_SOURCES.runCells, paint: { "fill-color": color } },
     { id: LAYER.tradeCells, type: "fill", source: LAB_SOURCES.tradeCells, paint: {} },
+    { id: LAYER.tradeCellOutline, type: "line", source: LAB_SOURCES.tradeCells, paint: { "line-width": TRADE_HEX_OUTLINE_WIDTH } },
     { id: LAYER.tradeExtrusion, type: "fill-extrusion", source: LAB_SOURCES.tradeCells, paint: { "fill-extrusion-base": 0 } },
     { id: LAYER.tradeLine, type: "line", source: LAB_SOURCES.tradeLines, layout: { "line-cap": "round", "line-join": "round" }, paint: {} },
     { id: LAYER.runLine, type: "line", source: LAB_SOURCES.runLines, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color } },

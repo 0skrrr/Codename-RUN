@@ -63,19 +63,31 @@ The viewer's **Hex lab** panel is for deciding how the game should look. Every v
 |---|---|
 | View | Flat top-down or 2.5D raised hexes, camera tilt |
 | Base map | Map colours (dark *night* by default to match the panel's Adris.dev look, standard OSM, soft *paper*), fade the map, 3D buildings |
+| Game board | Draw the town as hex terrain tiles (water, forest, green, built-up, open) instead of the detailed map, show roads and paths on top, road width and opacity |
 | Hex grid | On/off, hex size (H3 resolution 7–13, shown as edge length in metres), line colour, width, opacity |
 | Territories | Fill / border / both, border around every hex or around the whole area, opacity, border width, how far territory spreads around a run, height in 2.5D, different height per player |
 | Zoomed-out view | Simplify into bigger hexes when zoomed out, smallest hex size on screen, minimum dominance to colour a hex, fade contested areas, grid follows the simplified size |
 | Runs | Line / hexes it crossed / both, width, opacity, dashed |
 | Trade routes | Line / chain of hexes / both, hex chain at the grid's hex size or its own (H3 resolution 7–13), opacity (default 0.6, so routes stay readable inside and outside territories without outshining them; moving packets stay fully visible), width fixed or by bandwidth, colour fixed or low→high bandwidth gradient, height in 2.5D, your moving shipments as resource icons, with speed and icon size; click a route for capacity and usage |
-| Demo scenario | Random seed, up to 200 players, runs per player, run length, number of trade routes, play area radius, % of the map filled by territories, "generate around current view" |
+| Demo scenario | Random seed, up to 200 players, runs per player, run length, number of trade routes (up to 60), how much bandwidth varies along a route, play area radius, % of the map filled by territories, "generate around current view" |
 
 ### Ready-made looks
-Two presets in `prototypes/map-viewer/presets/` are a starting point; load them with *Load* in the Presets group.
+Three presets in `prototypes/map-viewer/presets/` are a starting point; load them with *Load* in the Presets group.
 - **night-board:** dark map, 2.5D with low raised territories and 3D buildings, white trade routes. Player colours glow against the dark ground, and white flows can't be mistaken for any player.
+- **game-board:** the town as dark hex tiles, filled with 30 players' territories and 24 trade routes drawn as hexes that grow and shrink with their bandwidth. Roads and paths stay visible on top as running references.
 - **paper-board:** the same scenario flat on soft, light map colours with charcoal trade routes.
 
 Why custom map colours: the standard OSM palette is saturated (green forests, salmon paths, purple borders), so player colours fight it even when the map is faded. The *paper* and *night* palettes keep the same layers but move everything to near-neutral tones, leaving strong colour to the game.
+
+### Game board
+Each hex gets one terrain from the OpenStreetMap layers, checked in this order (areas are tested at the hex centre): water (lakes and rivers; streams are too thin and are ignored), built-up (a corner of at least one building lies inside the hex), forest, green (meadows, parks, fields), open.
+
+- Roads and paths are drawn above territories but below trade routes, so a player can still recognise where they run.
+- Zoomed out, tiles switch to bigger hexes so there are never too many to draw. Tiles can therefore be bigger than territory hexes at the same zoom.
+- Terrain is read from the buildings, land cover and water files the first time the game board is switched on. Those files are large, so the first switch takes a few seconds; afterwards it is kept in memory.
+
+### Variable bandwidth
+A trade route is split into pieces of about 400 m and every piece has its own bandwidth. The narrowest piece limits the whole route, so *in use* is measured against that one. With width set to *by bandwidth*, hexes get smaller where the route is narrow. Where routes share a hex, the widest one is drawn. Clicking a route shows the capacity at that spot and at its narrowest part. *Bandwidth variation* at 0% makes a route equally wide everywhere.
 
 ### Crowded maps
 *Map filled by territories* grows every player's territory outward from their runs, one ring at a time and all players at the same pace, until that share of the *play area* (a circle around the scenario centre) is claimed. That gives neighbourhood-like areas and a full map without thousands of fake runs. For tiny hex sizes the growth runs on a coarser grid (at most 150,000 hexes) and is then split back down. Beyond the 8 hand-picked player colours, extra players get evenly spread hues.
@@ -89,11 +101,11 @@ Zoomed out, the real-size hexes would be specks. With *Simplify when zoomed out*
 - The panel shows which resolution is being drawn, e.g. "resolution 7 (edge ≈ 1,406 m)".
 
 ### The demo scenario is fake
-There is no game server yet, so the lab invents a scenario: each player gets a home intersection and does random walks along real roads from it. Territory is every hex a run crossed, plus N rings around it; contested hexes go to whoever ran through them more. Trade routes follow the shortest road path between two players' homes, so they connect territories (falling back to a random walk when there are fewer than two players), with a capacity of 100,000–2,000,000 resources per hour. Each route carries shipments of 10,000–90,000 resources (wood, stone, iron, gold or food) until it is 20–95% full; the first shipment on every route is always yours so the demo always shows something moving.
+There is no game server yet, so the lab invents a scenario: each player gets a home intersection and does random walks along real roads from it. Territory is every hex a run crossed, plus N rings around it; contested hexes go to whoever ran through them more. Trade routes follow the shortest road path between two players' homes, so they connect territories (falling back to a random walk when there are fewer than two players), with a capacity of 100,000–2,000,000 resources per hour at their narrowest part. Each route carries shipments of 10,000–90,000 resources (wood, stone, iron, gold or food) until it is 20–95% full; the first shipment on every route is always yours so the demo always shows something moving.
 
 ### Shipments and route details
 - Only **your** shipments (the first player) move on the map, drawn as pixel-art resource icons. Other players' traffic is invisible while travelling, because in the game you shouldn't see what others send.
-- **Click a trade route** (line or hexes) to see its capacity, how much of it is in use (with a bar), how much of that is yours, and how many shipments are on it.
+- **Click a trade route** (line or hexes) to see its capacity at that spot and at its narrowest part, how much of it is in use (with a bar), how much of that is yours, and how many shipments are on it.
 - The icons are original 8×8 pixel grids drawn in `src/lab/resourceIcons.ts` and turned into MapLibre images at start-up, so there are no image files to license or load. They are deliberately not copies of any game's textures. The same seed always gives the same scenario, so a saved preset shows the same picture for everyone.
 
 ### Sharing a view

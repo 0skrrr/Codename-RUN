@@ -16,6 +16,11 @@ export interface Settings {
   "baseMap.opacity": number;
   "baseMap.extrudeBuildings": boolean;
   "baseMap.buildingHeight": number;
+  "board.enabled": boolean;
+  "board.roads": boolean;
+  "board.paths": boolean;
+  "board.roadWidth": number;
+  "board.roadOpacity": number;
   "hexGrid.enabled": boolean;
   "hexGrid.resolution": number;
   "hexGrid.lineColor": string;
@@ -61,6 +66,7 @@ export interface Settings {
   "scenario.runsPerPlayer": number;
   "scenario.runLengthKm": number;
   "scenario.tradeRoutes": number;
+  "scenario.bandwidthVariation": number;
   "scenario.areaKm": number;
   "scenario.fillPercent": number;
   "scenario.centerLongitude": number;
@@ -89,6 +95,11 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "baseMap.opacity": 1,
   "baseMap.extrudeBuildings": false,
   "baseMap.buildingHeight": 12,
+  "board.enabled": false,
+  "board.roads": true,
+  "board.paths": true,
+  "board.roadWidth": 1,
+  "board.roadOpacity": 0.8,
   "hexGrid.enabled": true,
   "hexGrid.resolution": 11,
   "hexGrid.lineColor": "#5b5b5b",
@@ -134,6 +145,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   "scenario.runsPerPlayer": 4,
   "scenario.runLengthKm": 5,
   "scenario.tradeRoutes": 3,
+  "scenario.bandwidthVariation": 70,
   "scenario.areaKm": 3,
   "scenario.fillPercent": 0,
   "scenario.centerLongitude": ZLIN_CITY_CENTER.longitude,
@@ -155,6 +167,16 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { key: "baseMap.opacity", kind: "range", min: 0, max: 1, step: 0.05 },
       { key: "baseMap.extrudeBuildings", kind: "toggle" },
       { key: "baseMap.buildingHeight", kind: "range", min: 2, max: 60, step: 1, unit: "m" },
+    ],
+  },
+  {
+    id: "board",
+    controls: [
+      { key: "board.enabled", kind: "toggle" },
+      { key: "board.roads", kind: "toggle" },
+      { key: "board.paths", kind: "toggle" },
+      { key: "board.roadWidth", kind: "range", min: 0.5, max: 3, step: 0.1, unit: "×" },
+      { key: "board.roadOpacity", kind: "range", min: 0, max: 1, step: 0.05 },
     ],
   },
   {
@@ -229,7 +251,8 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { key: "scenario.players", kind: "range", min: 1, max: 200, step: 1 },
       { key: "scenario.runsPerPlayer", kind: "range", min: 1, max: 12, step: 1 },
       { key: "scenario.runLengthKm", kind: "range", min: 1, max: 20, step: 0.5, unit: "km" },
-      { key: "scenario.tradeRoutes", kind: "range", min: 0, max: 12, step: 1 },
+      { key: "scenario.tradeRoutes", kind: "range", min: 0, max: 60, step: 1 },
+      { key: "scenario.bandwidthVariation", kind: "range", min: 0, max: 100, step: 5, unit: "%" },
       { key: "scenario.areaKm", kind: "range", min: 0.5, max: 25, step: 0.5, unit: "km" },
       { key: "scenario.fillPercent", kind: "range", min: 0, max: 100, step: 5, unit: "%" },
     ],

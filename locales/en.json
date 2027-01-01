@@ -127,11 +127,19 @@
   "lab.control.scenario.fillPercent": "Map filled by territories",
   "lab.option.leaderOfMostlyClaimed": "Over 50% claimed, biggest owner wins",
   "lab.tradeRoute.title": "Trade route",
-  "lab.tradeRoute.bandwidth": "Capacity",
+  "lab.tradeRoute.bandwidth": "Narrowest part",
   "lab.tradeRoute.perHour": "{amount} / h",
   "lab.tradeRoute.used": "In use",
   "lab.tradeRoute.usedValue": "{amount} / h ({percent} %)",
   "lab.tradeRoute.yours": "Your shipments",
   "lab.tradeRoute.shipments": "Shipments on route",
-  "lab.tradeRoute.shipmentCount": "{count}"
+  "lab.tradeRoute.shipmentCount": "{count}",
+  "lab.group.board": "Game board",
+  "lab.control.board.enabled": "Build the map from hex tiles",
+  "lab.control.board.roads": "Show roads on top",
+  "lab.control.board.paths": "Show paths on top",
+  "lab.control.board.roadWidth": "Road and path width",
+  "lab.control.board.roadOpacity": "Road and path opacity",
+  "lab.control.scenario.bandwidthVariation": "Capacity changes along a route",
+  "lab.tradeRoute.bandwidthHere": "Capacity here"
 }

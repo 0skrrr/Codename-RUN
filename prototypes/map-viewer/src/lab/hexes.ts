@@ -2,6 +2,7 @@ import {
   cellsToMultiPolygon,
   cellToBoundary,
   cellToChildrenSize,
+  cellToLatLng,
   cellToParent,
   getHexagonEdgeLengthAvg,
   getResolution,
@@ -28,6 +29,7 @@ const MAX_FILL_CELLS = 150_000;
 const CIRCLE_SEGMENTS = 64;
 const METERS_PER_DEGREE_LATITUDE = 111_320;
 
+const MIN_TRADE_HEX_SCALE = 0.3;
 const PATH_CELL_WEIGHT = 3;
 const GROWTH_CELL_WEIGHT = 1;
 const KILOMETERS_PER_DEGREE_LATITUDE = 111.32;
@@ -171,14 +173,23 @@ export function runFeatures(
 export function tradeRouteFeatures(
   routes: readonly TradeRoute[],
   resolution: number,
+  isSizedByBandwidth = false,
 ): { lines: LabFeatureCollection; cells: LabFeatureCollection } {
   const lines: LabFeature[] = [];
-  const cells: LabFeature[] = [];
+  const widestByCell = new Map<string, { routeId: number; bandwidth: number; share: number }>();
   for (const route of routes) {
-    const properties = { routeId: route.id, bandwidth: route.bandwidth, share: route.bandwidthShare };
-    lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: route.path }, properties });
-    for (const cell of new Set(pathCells(route.path, resolution))) cells.push(cellFeature(cell, properties));
+    for (const segment of route.segments) {
+      const properties = { routeId: route.id, bandwidth: segment.bandwidth, share: segment.bandwidthShare };
+      lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: segment.path }, properties });
+      for (const cell of pathCells(segment.path, resolution)) {
+        if (segment.bandwidth > (widestByCell.get(cell)?.bandwidth ?? 0)) widestByCell.set(cell, properties);
+      }
+    }
   }
+  const cells = [...widestByCell].map(([cell, properties]) => {
+    const scale = isSizedByBandwidth ? MIN_TRADE_HEX_SCALE + (1 - MIN_TRADE_HEX_SCALE) * properties.share : 1;
+    return cellFeature(cell, properties, scale);
+  });
   return { lines: featureCollection(lines), cells: featureCollection(cells) };
 }
 
@@ -209,6 +220,12 @@ export function estimatedCellCount([west, south, east, north]: Bounds, resolutio
   return (widthKm * heightKm) / getHexagonAreaAvg(resolution, "km2");
 }
 
+export function boardResolution(bounds: Bounds, preferred: number, maxCells: number): number {
+  let resolution = preferred;
+  while (resolution > COARSEST_RESOLUTION && estimatedCellCount(bounds, resolution) > maxCells) resolution--;
+  return resolution;
+}
+
 function connectingCells(from: string, to: string): string[] {
   try {
     return gridPathCells(from, to).slice(1);
@@ -229,12 +246,11 @@ function strongestPlayer(scores: ReadonlyMap<number, number>): number {
   return best;
 }
 
-function cellFeature(cell: string, properties: Record<string, string | number>): LabFeature {
-  return {
-    type: "Feature",
-    geometry: { type: "Polygon", coordinates: [cellToBoundary(cell, true) as LngLat[]] },
-    properties,
-  };
+export function cellFeature(cell: string, properties: Record<string, string | number>, scale = 1): LabFeature {
+  const [latitude, longitude] = cellToLatLng(cell);
+  const boundary = cellToBoundary(cell, true) as LngLat[];
+  const ring = boundary.map(([x, y]): LngLat => [longitude + (x - longitude) * scale, latitude + (y - latitude) * scale]);
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [scale === 1 ? boundary : ring] }, properties };
 }
 
 export function playAreaCells(center: LngLat, radiusMeters: number, resolution: number): string[] {

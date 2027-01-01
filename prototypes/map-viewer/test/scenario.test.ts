@@ -76,7 +76,7 @@ describe("shortestPath", () => {
 });
 
 describe("generateScenario", () => {
-  const options = { seed: 5, players: 3, runsPerPlayer: 2, runLengthMeters: 1_000, tradeRoutes: 2 };
+  const options = { seed: 5, players: 3, runsPerPlayer: 2, runLengthMeters: 1_000, tradeRoutes: 2, bandwidthVariation: 1 };
 
   it("is the same every time for the same seed", () => {
     assert.deepEqual(generateScenario(graph, options), generateScenario(graph, options));
@@ -101,6 +101,31 @@ describe("generateScenario", () => {
       assert.ok(route.shipments.every((shipment) => shipment.amount >= 10_000 && shipment.amount <= 90_000));
       assert.ok(route.shipments.length === 1 || usedBandwidth(route) <= route.bandwidth);
       assert.equal(route.shipments[0]?.ownerId, YOUR_PLAYER_ID);
+    }
+  });
+
+  it("varies the bandwidth along a route without going below its narrowest part", () => {
+    const longGraph = buildRoadGraph(gridStreets(30), CENTER, 5_000);
+    const { tradeRoutes } = generateScenario(longGraph, { ...options, tradeRoutes: 12 });
+
+    for (const route of tradeRoutes) {
+      const bandwidths = route.segments.map((segment) => segment.bandwidth);
+      assert.equal(Math.min(...bandwidths), route.bandwidth);
+      assert.ok(Math.max(...bandwidths) <= 2_000_000);
+    }
+    assert.ok(tradeRoutes.some((route) => new Set(route.segments.map((segment) => segment.bandwidth)).size > 2));
+  });
+
+  it("keeps the same bandwidth along the whole route when variation is off", () => {
+    const { tradeRoutes } = generateScenario(graph, { ...options, tradeRoutes: 12, bandwidthVariation: 0 });
+
+    for (const route of tradeRoutes) assert.ok(route.segments.every((segment) => segment.bandwidth === route.bandwidth));
+  });
+
+  it("splits a route into segments that join up into the whole path", () => {
+    for (const route of generateScenario(graph, options).tradeRoutes) {
+      const joined = route.segments.flatMap((segment, index) => (index === 0 ? segment.path : segment.path.slice(1)));
+      assert.deepEqual(joined, route.path);
     }
   });
 

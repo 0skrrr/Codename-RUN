@@ -4,6 +4,7 @@ import { areNeighborCells, cellToChildren, cellToLatLng, cellToParent, gridDisk,
 import type { LngLat } from "../src/lab/geo.ts";
 import {
   aggregateOwnership,
+  boardResolution,
   displayResolution,
   fillTerritory,
   playAreaCells,
@@ -13,6 +14,7 @@ import {
   territoryOwnership,
   tradeRouteFeatures,
 } from "../src/lab/hexes.ts";
+import type { TradeSegment } from "../src/lab/scenario.ts";
 
 const RESOLUTION = 11;
 const LINE: LngLat[] = [
@@ -207,11 +209,48 @@ describe("fillTerritory with tiny hexes", () => {
 });
 
 describe("tradeRouteFeatures", () => {
+  const segment = (bandwidth: number, bandwidthShare: number) => ({ path: LINE, bandwidth, bandwidthShare });
+  const routeWith = (id: number, segments: TradeSegment[]) => ({
+    id,
+    path: LINE,
+    segments,
+    bandwidth: 100_000,
+    bandwidthShare: 0,
+    shipments: [],
+  });
+
   it("draws the hex chain at the requested size", () => {
-    const route = { id: 0, path: LINE, bandwidth: 100_000, bandwidthShare: 0.5, shipments: [] };
+    const route = routeWith(0, [segment(100_000, 0.5)]);
     const small = tradeRouteFeatures([route], 12).cells.features;
     const large = tradeRouteFeatures([route], 9).cells.features;
 
     assert.ok(small.length > large.length * 5);
+  });
+
+  it("draws a shared hex once, with the widest route", () => {
+    const routes = [routeWith(0, [segment(100_000, 0)]), routeWith(1, [segment(900_000, 0.7)])];
+    const cells = tradeRouteFeatures(routes, RESOLUTION).cells.features;
+
+    assert.equal(cells.length, new Set(pathCells(LINE, RESOLUTION)).size);
+    assert.ok(cells.every((cell) => cell.properties["routeId"] === 1));
+  });
+
+  it("draws narrower parts as smaller hexes when sized by bandwidth", () => {
+    const width = (share: number): number => {
+      const [cell] = tradeRouteFeatures([routeWith(0, [segment(100_000, share)])], RESOLUTION, true).cells.features;
+      const longitudes = (cell!.geometry.coordinates as LngLat[][])[0]!.map(([longitude]) => longitude);
+      return Math.max(...longitudes) - Math.min(...longitudes);
+    };
+
+    assert.ok(width(0) < width(0.5) && width(0.5) < width(1));
+  });
+});
+
+describe("boardResolution", () => {
+  it("picks bigger hexes until they fit the limit", () => {
+    const bounds: [number, number, number, number] = [17.5, 49.1, 17.9, 49.3];
+
+    assert.equal(boardResolution(bounds, RESOLUTION, Number.POSITIVE_INFINITY), RESOLUTION);
+    assert.ok(boardResolution(bounds, RESOLUTION, 1_000) < RESOLUTION);
   });
 });

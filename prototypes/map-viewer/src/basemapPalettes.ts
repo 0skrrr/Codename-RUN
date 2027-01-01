@@ -26,6 +26,46 @@ export interface BaseMapPalette {
   boundaryMunicipality: string;
 }
 
+export interface BoardPalette {
+  water: string;
+  forest: string;
+  green: string;
+  built: string;
+  open: string;
+  mainRoad: string;
+  minorRoad: string;
+  path: string;
+  casing: string;
+}
+
+const LIGHT_BOARD: BoardPalette = {
+  water: "#a9cfe3",
+  forest: "#b5d0aa",
+  green: "#d3e3c4",
+  built: "#dedbd5",
+  open: "#ebe9e3",
+  mainRoad: "#6d6a66",
+  minorRoad: "#8f8b85",
+  path: "#a08f78",
+  casing: "#f6f5f1",
+};
+
+export const BOARD_PALETTES: Readonly<Record<BaseMapTheme, BoardPalette>> = {
+  standard: LIGHT_BOARD,
+  paper: LIGHT_BOARD,
+  night: {
+    water: "#1d4a6b",
+    forest: "#1d4034",
+    green: "#2b4a38",
+    built: "#3a4150",
+    open: "#2c333f",
+    mainRoad: "#b4bdca",
+    minorRoad: "#98a3b3",
+    path: "#c3cad5",
+    casing: "#10141b",
+  },
+};
+
 export const BASE_MAP_PALETTES: Readonly<Record<BaseMapTheme, BaseMapPalette>> = {
   standard: {
     background: "#f2efe9",

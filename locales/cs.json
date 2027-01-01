@@ -127,11 +127,19 @@
   "lab.control.scenario.fillPercent": "Zaplnění mapy územím",
   "lab.option.leaderOfMostlyClaimed": "Přes 50 % zabráno, vyhrává největší vlastník",
   "lab.tradeRoute.title": "Obchodní trasa",
-  "lab.tradeRoute.bandwidth": "Kapacita",
+  "lab.tradeRoute.bandwidth": "Nejužší místo",
   "lab.tradeRoute.perHour": "{amount} / h",
   "lab.tradeRoute.used": "Využito",
   "lab.tradeRoute.usedValue": "{amount} / h ({percent} %)",
   "lab.tradeRoute.yours": "Vaše zásilky",
   "lab.tradeRoute.shipments": "Zásilek na trase",
-  "lab.tradeRoute.shipmentCount": "{count}"
+  "lab.tradeRoute.shipmentCount": "{count}",
+  "lab.group.board": "Herní deska",
+  "lab.control.board.enabled": "Složit mapu z hexových dílků",
+  "lab.control.board.roads": "Zobrazit silnice navrchu",
+  "lab.control.board.paths": "Zobrazit cesty navrchu",
+  "lab.control.board.roadWidth": "Šířka silnic a cest",
+  "lab.control.board.roadOpacity": "Průhlednost silnic a cest",
+  "lab.control.scenario.bandwidthVariation": "Změny kapacity podél trasy",
+  "lab.tradeRoute.bandwidthHere": "Kapacita zde"
 }
