@@ -1,6 +1,6 @@
 import { getHexagonAreaAvg, getHexagonEdgeLengthAvg } from "h3-js";
 import type { Map as MapLibreMap, PointLike } from "maplibre-gl";
-import { cumulativeDistances, featureCollection, pointAlongPath, type LabFeature, type LngLat } from "./geo.ts";
+import { featureCollection, type LngLat } from "./geo.ts";
 import {
   aggregateOwnership,
   boardResolution,
@@ -15,8 +15,10 @@ import {
   type Bounds,
 } from "./hexes.ts";
 import { addLabLayers, applyLabSettings, LAB_SOURCES, setLabData, TRADE_ROUTE_LAYERS } from "./labLayers.ts";
+import { packetFeatures, toPacketRoute, type PacketRoute } from "./packets.ts";
+import { colorPlayers, type ColoredPlayer, type PlayerColorOptions } from "./playerColors.ts";
 import { buildRoadGraph, type RoadGraph } from "./roadGraph.ts";
-import { generateScenario, usedBandwidth, YOUR_PLAYER_ID, type Resource, type Scenario, type TradeRoute } from "./scenario.ts";
+import { generateScenario, usedBandwidth, YOUR_PLAYER_ID, type Scenario, type TradeRoute } from "./scenario.ts";
 import { terrainFeatures, type TerrainIndex } from "./terrain.ts";
 import { loadTerrainIndex, type LayerUrls } from "./terrainSource.ts";
 import { tradeRouteResolution, type SettingKey, type Settings } from "./settings.ts";
@@ -57,13 +59,6 @@ const TRADE_HEX_KEYS: ReadonlySet<SettingKey> = new Set([
   "tradeRoutes.widthMode",
 ]);
 
-interface PacketRoute {
-  path: LngLat[];
-  cumulative: number[];
-  length: number;
-  resources: Resource[];
-}
-
 export interface TradeRouteDetails {
   bandwidthHere: number;
   bandwidth: number;
@@ -86,6 +81,7 @@ export async function createLab(
   let graph: RoadGraph | undefined;
   let graphCenterKey = "";
   let scenario: Scenario = { players: [], runs: [], tradeRoutes: [] };
+  let players: ColoredPlayer[] = [];
   let territoryHexes = 0;
   let baseOwners = new Map<string, number>();
   let territoryResolution = -1;
@@ -124,7 +120,7 @@ export async function createLab(
       territoryResolution < settings["hexGrid.resolution"]
         ? aggregateOwnership(baseOwners, territoryResolution, settings["simplify.minShare"], settings["simplify.rule"])
         : fullyOwned(baseOwners);
-    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, scenario.players));
+    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, players));
   };
 
   const rebuildHexData = (): void => {
@@ -137,11 +133,16 @@ export async function createLab(
       resolution,
     );
     territoryHexes = baseOwners.size;
+    recolorPlayers();
+    rebuildTradeRoutes();
+  };
+
+  const recolorPlayers = (): void => {
+    players = colorPlayers(scenario.players, baseOwners, playerColorOptions(settings));
     rebuildTerritory();
-    const runs = runFeatures(scenario.runs, scenario.players, resolution);
+    const runs = runFeatures(scenario.runs, players, settings["hexGrid.resolution"]);
     setLabData(map, LAB_SOURCES.runLines, runs.lines);
     setLabData(map, LAB_SOURCES.runCells, runs.cells);
-    rebuildTradeRoutes();
   };
 
   const rebuildTradeRoutes = (): void => {
@@ -220,6 +221,7 @@ export async function createLab(
       if (scenarioChanged) rebuildScenario();
       const simplifyChanged = changedKey?.startsWith("simplify.") ?? false;
       if (scenarioChanged || (changedKey !== undefined && HEX_DATA_KEYS.has(changedKey))) rebuildHexData();
+      else if (changedKey?.startsWith("colors.")) recolorPlayers();
       else if (simplifyChanged) rebuildTerritory();
       else if (changedKey !== undefined && TRADE_HEX_KEYS.has(changedKey)) rebuildTradeRoutes();
       if (changedKey === undefined || changedKey === "hexGrid.resolution" || simplifyChanged) rebuildGrid();
@@ -255,27 +257,17 @@ async function loadWalkableRoads(url: string): Promise<LngLat[][]> {
   }
 }
 
-function toPacketRoute(route: TradeRoute): PacketRoute {
-  const cumulative = cumulativeDistances(route.path);
+function playerColorOptions(settings: Settings): PlayerColorOptions {
   return {
-    path: route.path,
-    cumulative,
-    length: cumulative[cumulative.length - 1] ?? 0,
-    resources: route.shipments.filter((shipment) => shipment.ownerId === YOUR_PLAYER_ID).map((shipment) => shipment.resource),
+    palette: settings["colors.palette"],
+    isYourColorFixed: settings["colors.highlightYou"],
+    yourColor: settings["colors.yourColor"],
+    rivalColorCount: settings["colors.rivalCount"],
+    strength: settings["colors.strength"],
+    brightness: settings["colors.brightness"],
+    hueShift: settings["colors.hueShift"],
+    borderTone: settings["colors.borderTone"],
   };
-}
-
-function packetFeatures(route: PacketRoute, travelled: number): LabFeature[] {
-  if (route.length === 0) return [];
-  const spacing = route.length / Math.max(1, route.resources.length);
-  return route.resources.map((resource, index) => ({
-    type: "Feature",
-    geometry: {
-      type: "Point",
-      coordinates: pointAlongPath(route.path, route.cumulative, (travelled + index * spacing) % route.length),
-    },
-    properties: { resource },
-  }));
 }
 
 function routeDetails(route: TradeRoute, bandwidthHere: number): TradeRouteDetails {

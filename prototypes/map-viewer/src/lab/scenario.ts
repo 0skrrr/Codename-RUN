@@ -4,7 +4,6 @@ import { pickStartVertex, randomWalk, shortestPath, type RoadGraph } from "./roa
 
 export interface Player {
   id: number;
-  color: string;
   heightFactor: number;
 }
 
@@ -54,27 +53,6 @@ export interface ScenarioOptions {
   bandwidthVariation: number;
 }
 
-export const PLAYER_COLORS = [
-  "#f4a3a8",
-  "#9cc3ef",
-  "#9fdcc8",
-  "#f8c99b",
-  "#c6b3f5",
-  "#f6e19a",
-  "#a8e6a1",
-  "#f5b0d3",
-] as const;
-
-const GOLDEN_ANGLE_DEGREES = 137.508;
-const GENERATED_SATURATION = 70;
-const GENERATED_LIGHTNESS = 78;
-
-export function playerColor(index: number): string {
-  const fixed = PLAYER_COLORS[index];
-  if (fixed) return fixed;
-  return `hsl(${((index * GOLDEN_ANGLE_DEGREES) % 360).toFixed(1)}, ${GENERATED_SATURATION}%, ${GENERATED_LIGHTNESS}%)`;
-}
-
 const MIN_BANDWIDTH_EXPONENT = 5;
 const BANDWIDTH_EXPONENT_RANGE = 1.3;
 const BANDWIDTH_ROUNDING = 1_000;
@@ -98,7 +76,6 @@ export function generateScenario(graph: RoadGraph, options: ScenarioOptions): Sc
   for (let id = 0; id < options.players; id++) {
     players.push({
       id,
-      color: playerColor(id),
       heightFactor: MIN_HEIGHT_FACTOR + random() * HEIGHT_FACTOR_RANGE,
     });
     const home = pickStartVertex(graph, random);

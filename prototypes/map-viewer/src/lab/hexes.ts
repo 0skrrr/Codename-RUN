@@ -13,7 +13,8 @@ import {
   polygonToCells,
 } from "h3-js";
 import { featureCollection, type LabFeature, type LabFeatureCollection, type LngLat } from "./geo.ts";
-import type { Player, Run, TradeRoute } from "./scenario.ts";
+import type { ColoredPlayer } from "./playerColors.ts";
+import type { Run, TradeRoute } from "./scenario.ts";
 
 export type Bounds = [west: number, south: number, east: number, north: number];
 
@@ -133,31 +134,35 @@ export function displayResolution(
   return resolution;
 }
 
-export function territoryFeatures(owned: ReadonlyMap<string, OwnedCell>, players: readonly Player[]): LabFeatureCollection {
+export function territoryFeatures(owned: ReadonlyMap<string, OwnedCell>, players: readonly ColoredPlayer[]): LabFeatureCollection {
   const features: LabFeature[] = [];
   const cellsByPlayer = new Map<number, string[]>();
   for (const [cell, { playerId, share }] of owned) {
     const player = players[playerId];
     if (!player) continue;
-    features.push(cellFeature(cell, { shape: "cell", color: player.color, heightFactor: player.heightFactor, share }));
+    features.push(cellFeature(cell, { shape: "cell", ...playerProperties(player), share }));
     const playerCells = cellsByPlayer.get(playerId);
     if (playerCells) playerCells.push(cell);
     else cellsByPlayer.set(playerId, [cell]);
   }
   for (const [playerId, cells] of cellsByPlayer) {
-    const player = players[playerId] as Player;
+    const player = players[playerId] as ColoredPlayer;
     features.push({
       type: "Feature",
       geometry: { type: "MultiPolygon", coordinates: cellsToMultiPolygon(cells, true) as LngLat[][][] },
-      properties: { shape: "merged", color: player.color, heightFactor: player.heightFactor },
+      properties: { shape: "merged", ...playerProperties(player) },
     });
   }
   return featureCollection(features);
 }
 
+function playerProperties({ color, borderColor, borderScale, heightFactor }: ColoredPlayer): LabFeature["properties"] {
+  return { color, borderColor, borderScale, heightFactor };
+}
+
 export function runFeatures(
   runs: readonly Run[],
-  players: readonly Player[],
+  players: readonly ColoredPlayer[],
   resolution: number,
 ): { lines: LabFeatureCollection; cells: LabFeatureCollection } {
   const lines: LabFeature[] = [];

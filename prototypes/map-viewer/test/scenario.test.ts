@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { cumulativeDistances, distanceMeters, pointAlongPath, type LngLat } from "../src/lab/geo.ts";
 import { seededRandom } from "../src/lab/random.ts";
 import { buildRoadGraph, randomWalk, shortestPath } from "../src/lab/roadGraph.ts";
-import { generateScenario, playerColor, usedBandwidth, YOUR_PLAYER_ID } from "../src/lab/scenario.ts";
+import { generateScenario, usedBandwidth, YOUR_PLAYER_ID } from "../src/lab/scenario.ts";
 
 const CENTER: LngLat = [17.6667, 49.2265];
 const STEP = 0.001;
@@ -137,13 +137,5 @@ describe("generateScenario", () => {
       assert.ok(homes.has(route.path[0]?.join(",")));
       assert.ok(homes.has(route.path.at(-1)?.join(",")));
     }
-  });
-});
-
-describe("playerColor", () => {
-  it("gives 200 players 200 different colours", () => {
-    const colours = Array.from({ length: 200 }, (_, index) => playerColor(index));
-
-    assert.equal(new Set(colours).size, 200);
   });
 });

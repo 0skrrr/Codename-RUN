@@ -4,7 +4,7 @@ import type {
   LayerSpecification,
   Map as MapLibreMap,
 } from "maplibre-gl";
-import { BASE_MAP_PALETTES, BOARD_PALETTES } from "../basemapPalettes.ts";
+import { BASE_MAP_PALETTES } from "../basemapPalettes.ts";
 import { themePaint } from "../mapStyle.ts";
 import { applyBoard, boardRoadLayers, boardTileLayer, TERRAIN_SOURCE } from "./boardLayers.ts";
 import { featureCollection, type LabFeatureCollection } from "./geo.ts";
@@ -125,7 +125,7 @@ function applyTerritory(map: MapLibreMap, settings: Settings, extruded: boolean)
     "fill-extrusion-height",
     settings["territory.heightByPlayer"] ? ["*", height, ["get", "heightFactor"]] : height,
   );
-  map.setPaintProperty(LAYER.territoryOutline, "line-width", settings["territory.outlineWidth"]);
+  map.setPaintProperty(LAYER.territoryOutline, "line-width", ["*", settings["territory.outlineWidth"], ["get", "borderScale"]]);
   const outlineShape = settings["territory.border"] === "merged" ? "merged" : "cell";
   map.setFilter(LAYER.territoryOutline, ["==", ["get", "shape"], outlineShape]);
 }
@@ -148,7 +148,7 @@ function applyTradeRoutes(map: MapLibreMap, settings: Settings, extruded: boolea
   setVisible(map, LAYER.tradeLine, enabled && style !== "hexChain");
   setVisible(map, LAYER.tradeCells, showCells && !extruded);
   setVisible(map, LAYER.tradeCellOutline, showCells && !extruded);
-  map.setPaintProperty(LAYER.tradeCellOutline, "line-color", BOARD_PALETTES[settings["baseMap.theme"]].casing);
+  map.setPaintProperty(LAYER.tradeCellOutline, "line-color", settings["tradeRoutes.outlineColor"]);
   setVisible(map, LAYER.tradeExtrusion, showCells && extruded);
   setVisible(map, LAYER.packets, enabled && settings["tradeRoutes.packets"]);
 
@@ -205,7 +205,7 @@ function labLayerSpecifications(hasBuildings: boolean, hasRoads: boolean): Layer
       filter: ["==", ["get", "shape"], "cell"],
       paint: { "fill-extrusion-color": color, "fill-extrusion-base": 0 },
     },
-    { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": color } },
+    { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": ["get", "borderColor"] } },
     ...(hasRoads ? boardRoadLayers() : []),
     { id: LAYER.runCells, type: "fill", source: LAB_SOURCES.runCells, paint: { "fill-color": color } },
     { id: LAYER.tradeCells, type: "fill", source: LAB_SOURCES.tradeCells, paint: {} },
