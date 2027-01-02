@@ -8,7 +8,7 @@ pub const LANGUAGES: [&str; 2] = ["en", "cs"];
 
 const ENGLISH_JSON: &str = include_str!("../../../locales/en.json");
 const CZECH_JSON: &str = include_str!("../../../locales/cs.json");
-const KEY_PREFIXES_OUTSIDE_THE_APP: [&str; 3] = ["mapViewer.", "lab.", "admin."];
+const KEY_PREFIXES_OUTSIDE_THE_APP: [&str; 4] = ["mapViewer.", "lab.", "admin.", "simulator."];
 const MAX_TEXT_LENGTH: usize = 400;
 
 pub type TextOverrides = BTreeMap<String, BTreeMap<String, String>>;
