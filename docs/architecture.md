@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **proposed**. Only versioning, updates, builds and run storage exist so far, see [releases](features/releases.md) and [runs](features/runs.md). The app will be written in Rust, see [ADR 0005](decisions/0005-rust-app-and-server.md). Each big choice has its own record in [`decisions/`](decisions/), and any of them can be changed — see [how](decisions/README.md).
+Status: **proposed**. The server part and the game rules are built, see the [features](overview.md#core-features). The app will be written in Rust, see [ADR 0005](decisions/0005-rust-app-and-server.md). Each big choice has its own record in [`decisions/`](decisions/), and any of them can be changed — see [how](decisions/README.md).
 
 ## The shape of the system
 
@@ -12,25 +12,20 @@ flowchart LR
   end
   Tiles["Map tiles<br/>OSM-based provider"]
   API["API server<br/>apps/api"]
-  Worker["Worker<br/>apps/worker"]
-  DB[("PostgreSQL<br/>+ PostGIS + H3")]
-  Cache[("Redis<br/>(later)")]
+  DB[("PostgreSQL")]
 
   Watch -.-> Mobile
   Mobile -->|base map| Tiles
   Mobile -->|HTTPS, JSON| API
   API --> DB
-  Worker --> DB
-  API -.-> Cache
-  Worker -.-> Cache
 ```
 
 | Part | Folder | Job |
 |---|---|---|
 | Mobile app | `apps/mobile` | Records runs with GPS, draws the map and the hex overlay, shows territory, bases, routes. **Never decides game outcomes.** |
 | API server | `apps/api` | The single source of truth. Validates uploaded runs, applies capture rules, stores everything, serves the map state for an area. |
-| Worker | `apps/worker` | Things that happen without a request: moving resources along trade routes (~1 km/h), upgrade cooldowns, leaderboards. |
-| Database | `apps/api/db` | PostgreSQL with PostGIS (geometry) and H3 (hex indexing). Migrations and seeds live next to the API that owns them. |
+| Game clock | inside `apps/api` | Once a minute: fading, goods, arriving shipments. `apps/worker` is empty and not needed so far. |
+| Database | `apps/api/db` | PostgreSQL without extensions, see [0009](decisions/0009-hexes-without-postgis.md). Migrations and seeds live next to the API that owns them. |
 | Game rules | `packages/game-rules` | Pure functions, no I/O: capture rules, level math, trade-route shares. Used by the API for real and by the app for instant previews. |
 | API contract | `packages/api-contract` | Request/response schemas shared by app and API, so both sides break at compile time instead of in production. |
 | Infra | `infra` | Local dev setup (e.g. docker-compose for Postgres + PostGIS), later deployment config. |
@@ -50,25 +45,23 @@ flowchart LR
 3. On finish, the app uploads the track to the API.
 4. The API validates the track, converts it to H3 hex IDs, and applies the rules from `game-rules` (capture hexes, count visits to strategic points, extend or strengthen a trade route).
 5. Results are saved in one database transaction and returned to the app.
-6. The worker later moves resources along trade routes and pays out shares.
+6. The game clock later delivers shipments and pays out shares.
 
 ## Where data lives
 
 | Data | Where | Notes |
 |---|---|---|
 | Players, clans | Postgres | |
-| Raw runs (GPS tracks) | Postgres, as the exact uploaded file | Kept for re-validation and anti-cheat, see [runs](features/runs.md); PostGIS geometry is derived when a feature needs it; consider moving old tracks to object storage later. |
+| Raw runs (GPS tracks) | Postgres, as the exact uploaded file | Kept for re-validation and anti-cheat, see [runs](features/runs.md); consider moving old tracks to object storage later. |
 | Hex ownership | Postgres, keyed by H3 index | Only owned hexes are stored. |
-| Strategic points | Postgres, PostGIS `Point` | Seeded by us from OSM landmarks, plus level and owner. |
+| Strategic points | Postgres | Added by admins, plus level and owner. |
 | Bases | Postgres | One central point per player's territory. |
-| Trade routes | Postgres | Route segments (per km), capacity, who ran each segment and how many times. |
-| Resources in transit | Postgres | Position along a route + amount; the worker advances them. |
-| Leaderboards, hot map areas | Redis (later) | Only when Postgres becomes the bottleneck. |
+| Trade routes | Postgres | Capacity per hex, who ran each hex and how many times. |
+| Resources in transit | Postgres | Amount, departure and arrival. The position follows from the time. |
 | Base map | External tile provider | Not in our database. |
 
 ## Not decided yet
 
-- Hex size (H3 resolution). The board's favourite looks like street-level hexes — likely H3 resolution 11 or 12.
 - Hosting (managed Postgres such as Supabase/Neon vs. own server).
 - Whether there is a web app at all. If yes, it goes in `apps/web` and reuses `packages/`.
 - Smartwatch import (Apple Health / Google Health Connect / Garmin / Strava).

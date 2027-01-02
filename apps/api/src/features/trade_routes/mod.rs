@@ -4,7 +4,7 @@ mod economy;
 mod overview;
 mod shipping;
 
-pub use building::{TradeOutcome, run_trade_route};
+pub use building::run_trade_route;
 pub use closing::{
     close_route, close_routes_of_base, close_routes_to_player, close_routes_to_point,
 };

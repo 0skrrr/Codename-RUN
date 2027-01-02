@@ -46,7 +46,7 @@ fn honest_runs_and_rides_raise_no_signal() {
         straight(5000.0).at_kmh(6.0),
         straight(5000.0).at_kmh(19.0),
         straight(5000.0).with_cadence(None),
-        straight(9000.0).as_ride().at_kmh(28.0),
+        straight(9000.0).riding().at_kmh(28.0),
     ] {
         assert_eq!(signals(&recording.finished()), []);
     }
@@ -153,7 +153,7 @@ fn a_computer_drawn_track_is_too_regular() {
 
 #[test]
 fn repeated_hard_acceleration_looks_like_a_vehicle() {
-    let mut drive = straight(6000.0).as_ride().at_kmh(30.0).finished();
+    let mut drive = straight(6000.0).riding().at_kmh(30.0).finished();
     for (second, point) in drive.segments[0].points.iter_mut().enumerate() {
         let is_moving = second % 60 >= 20;
         point.speed_meters_per_second = Some(if is_moving { 14.0 } else { 0.0 });
