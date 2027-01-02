@@ -1,0 +1,134 @@
+{
+  "name": "Every way to cheat",
+  "description": "Every kind of cheater next to every kind of honest player for ten days. For judging the anti-cheat.",
+  "days": 10,
+  "admins": {
+    "reviewsPerDay": 0
+  },
+  "population": [
+    {
+      "persona": "casual",
+      "count": 3
+    },
+    {
+      "persona": "regular",
+      "count": 3
+    },
+    {
+      "persona": "commuter",
+      "count": 3
+    },
+    {
+      "persona": "walker",
+      "count": 2
+    },
+    {
+      "persona": "fast",
+      "count": 3
+    },
+    {
+      "persona": "elite",
+      "count": 3
+    },
+    {
+      "persona": "marathoner",
+      "count": 2
+    },
+    {
+      "persona": "cyclist",
+      "count": 3
+    },
+    {
+      "persona": "friends",
+      "count": 4
+    },
+    {
+      "persona": "watchUser",
+      "count": 3
+    },
+    {
+      "persona": "cheapPhone",
+      "count": 3
+    },
+    {
+      "persona": "fastWithoutSteps",
+      "count": 3
+    },
+    {
+      "persona": "offline",
+      "count": 3
+    },
+    {
+      "persona": "locationFaker",
+      "count": 3
+    },
+    {
+      "persona": "driver",
+      "count": 3
+    },
+    {
+      "persona": "slowDriver",
+      "count": 3
+    },
+    {
+      "persona": "busRider",
+      "count": 3
+    },
+    {
+      "persona": "bikeAsRun",
+      "count": 3
+    },
+    {
+      "persona": "electricBike",
+      "count": 3
+    },
+    {
+      "persona": "repeater",
+      "count": 3
+    },
+    {
+      "persona": "replayer",
+      "count": 3
+    },
+    {
+      "persona": "copier",
+      "count": 3
+    },
+    {
+      "persona": "secondAccount",
+      "count": 3
+    },
+    {
+      "persona": "routeDrawer",
+      "count": 3
+    },
+    {
+      "persona": "jumper",
+      "count": 3
+    },
+    {
+      "persona": "clockChanger",
+      "count": 3
+    },
+    {
+      "persona": "oldUploader",
+      "count": 3
+    },
+    {
+      "persona": "imitator",
+      "count": 3
+    },
+    {
+      "persona": "partTimeCheater",
+      "count": 3
+    },
+    {
+      "persona": "futureUploader",
+      "count": 1
+    }
+  ],
+  "goals": {
+    "maxHonestSuspectedPercent": 5,
+    "minCheatsCaughtPercent": 75
+  }
+}

@@ -8,6 +8,7 @@
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@fontsource-variable/lexend": "5.3.1",
     "h3-js": "4.5.0",
     "maplibre-gl": "6.17.0"
   },

@@ -1,0 +1,56 @@
+{
+  "name": "Everyone at once",
+  "description": "200 players upload at the same time for two days. For measuring the speed of the server.",
+  "days": 2,
+  "concurrency": 64,
+  "townRadiusKm": 4,
+  "network": {
+    "lostAnswerPercent": 10,
+    "doubleUploadPercent": 10
+  },
+  "mischiefPerDay": 100,
+  "population": [
+    {
+      "persona": "casual",
+      "count": 70,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "regular",
+      "count": 60,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "walker",
+      "count": 20,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "cyclist",
+      "count": 20,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "attacker",
+      "count": 15,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "watchUser",
+      "count": 15,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    }
+  ]
+}

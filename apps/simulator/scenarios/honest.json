@@ -1,0 +1,78 @@
+{
+  "name": "Honest people only",
+  "description": "55 honest players for nine days, 14 of whom run the same way to work every day. Nobody may be suspected.",
+  "days": 9,
+  "mischiefPerDay": 0,
+  "errandsPerPlayerPerDay": 0,
+  "admins": {
+    "reviewsPerDay": 0
+  },
+  "population": [
+    {
+      "persona": "casual",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "regular",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "commuter",
+      "count": 14,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "walker",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "fast",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "elite",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "trader",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "watchUser",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    },
+    {
+      "persona": "attacker",
+      "count": 5,
+      "changes": {
+        "runsPerWeek": 5
+      }
+    }
+  ],
+  "goals": {
+    "maxHonestSuspectedPercent": 0.5
+  }
+}

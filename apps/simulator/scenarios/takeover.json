@@ -1,0 +1,49 @@
+{
+  "name": "How hard is it to take land?",
+  "description": "The same 36 players play three weeks under three strengths of land. For comparing takeover rules.",
+  "days": 21,
+  "townRadiusKm": 1.5,
+  "mischiefPerDay": 0,
+  "population": [
+    {
+      "persona": "casual",
+      "count": 8
+    },
+    {
+      "persona": "regular",
+      "count": 8
+    },
+    {
+      "persona": "attacker",
+      "count": 8
+    },
+    {
+      "persona": "defender",
+      "count": 8
+    },
+    {
+      "persona": "cyclist",
+      "count": 4
+    }
+  ],
+  "variants": [
+    {
+      "name": "One pass takes it",
+      "settings": {
+        "rules.hexes.maxStrength": 1
+      }
+    },
+    {
+      "name": "Wear it down, up to 3",
+      "settings": {
+        "rules.hexes.maxStrength": 3
+      }
+    },
+    {
+      "name": "Wear it down, up to 5",
+      "settings": {
+        "rules.hexes.maxStrength": 5
+      }
+    }
+  ]
+}

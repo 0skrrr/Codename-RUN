@@ -15,6 +15,8 @@ Edits stay in the browser tab until they are published, and the server checks th
 
 Each publish is a new numbered version, never an overwrite. Undo and **Go back to this version** publish an old version again under a new number.
 
+The preview of the look draws the app's own map (`apps/client/src/features/map`) with the app's own theme code, on the real town with made-up players. Around it are a few sample texts and buttons, not the whole app. The map is loaded only when the Look page opens, and one map is reused, because browsers allow only a few at a time.
+
 ## Access
 There are two roles. Owners add and remove admins. Admins can do everything else.
 

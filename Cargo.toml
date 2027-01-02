@@ -4,6 +4,7 @@ members = [
     "apps/api",
     "apps/client/plugins/run-recorder",
     "apps/client/src-tauri",
+    "apps/simulator",
     "packages/api-contract",
     "packages/game-rules",
     "packages/live-settings",
@@ -37,3 +38,9 @@ expect_used = "deny"
 [profile.release]
 strip = true
 lto = "thin"
+
+[profile.simulation]
+inherits = "release"
+strip = "none"
+lto = "off"
+incremental = true

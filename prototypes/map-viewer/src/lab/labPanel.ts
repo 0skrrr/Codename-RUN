@@ -33,7 +33,10 @@ export function createLabPanel(container: HTMLElement, handlers: LabPanelHandler
   const info = paragraph("", "lab-info");
   const groups = document.createElement("div");
   const presets = presetSection(() => current, handlers);
-  root.append(heading(t("lab.title")), info, groups, presets.element);
+  const appLink = document.createElement("a");
+  appLink.href = "/app.html";
+  appLink.textContent = t("appView.openApp");
+  root.append(heading(t("lab.title")), appLink, info, groups, presets.element);
   container.append(root);
 
   let current: Settings | undefined;

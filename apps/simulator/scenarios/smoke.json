@@ -1,0 +1,106 @@
+{
+  "name": "Smoke test",
+  "description": "A few players of many kinds for three days. Quick check that everything works.",
+  "days": 3,
+  "strategicPoints": 4,
+  "townRadiusKm": 1.5,
+  "errandsPerPlayerPerDay": 6,
+  "mischiefPerDay": 16,
+  "population": [
+    {
+      "persona": "casual",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "persona": "regular",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "persona": "trader",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "persona": "attacker",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "persona": "watchUser",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "persona": "driver",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7
+      }
+    },
+    {
+      "persona": "friends",
+      "count": 2,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "persona": "cyclist",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          8,
+          10
+        ]
+      }
+    },
+    {
+      "persona": "locationFaker",
+      "count": 1,
+      "changes": {
+        "runsPerWeek": 7,
+        "distanceKm": [
+          3,
+          4
+        ]
+      }
+    }
+  ]
+}
