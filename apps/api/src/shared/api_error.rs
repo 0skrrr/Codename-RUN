@@ -32,7 +32,8 @@ impl ApiError {
             | ErrorCode::MapAreaNotFound
             | ErrorCode::PlayerNotFound
             | ErrorCode::HexNotFound
-            | ErrorCode::RouteNotFound => StatusCode::NOT_FOUND,
+            | ErrorCode::RouteNotFound
+            | ErrorCode::PointNotFound => StatusCode::NOT_FOUND,
             ErrorCode::RunConflict
             | ErrorCode::NameTaken
             | ErrorCode::AccountExists
@@ -42,7 +43,8 @@ impl ApiError {
             | ErrorCode::BaseNeeded
             | ErrorCode::NotEnoughGoods
             | ErrorCode::OverCapacity
-            | ErrorCode::NoHolidayLeft => StatusCode::CONFLICT,
+            | ErrorCode::NoHolidayLeft
+            | ErrorCode::AlreadyDecided => StatusCode::CONFLICT,
             ErrorCode::RunDeleted | ErrorCode::LinkExpired => StatusCode::GONE,
             ErrorCode::RunTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             ErrorCode::UpdateRequired => StatusCode::UPGRADE_REQUIRED,

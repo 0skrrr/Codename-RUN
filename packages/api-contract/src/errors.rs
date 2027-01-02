@@ -34,6 +34,8 @@ pub enum ErrorCode {
     OverCapacity,
     ShipmentTooSmall,
     NoHolidayLeft,
+    AlreadyDecided,
+    PointNotFound,
     Unavailable,
     #[serde(other)]
     Unknown,

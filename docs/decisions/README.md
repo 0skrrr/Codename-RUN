@@ -27,3 +27,4 @@ Small corrections (typos, clearer wording, extra context) can be edited in place
 | [0005](0005-rust-app-and-server.md) | Rust for the app and the server | proposed (app in Rust: accepted) |
 | [0006](0006-one-version-and-github-releases.md) | One version number, released through GitHub | proposed |
 | [0007](0007-device-tokens-for-players.md) | Device tokens tell players apart | proposed |
+| [0010](0010-live-settings-and-admin-panel.md) | Live settings as data, changed in our own admin panel | proposed |

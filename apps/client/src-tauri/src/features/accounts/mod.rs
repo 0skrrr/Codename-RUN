@@ -133,7 +133,7 @@ pub fn set_private_zone(app: AppHandle, zone: Option<PrivateZone>) -> Result<(),
 pub fn start_holiday(app: AppHandle, days: i64) -> Result<(), Problem> {
     services(&app)?
         .server
-        .send(Method::PUT, HOLIDAY_PATH, &StartHoliday { days })
+        .send(Method::POST, HOLIDAY_PATH, &StartHoliday { days })
 }
 
 #[tauri::command(async)]

@@ -20,6 +20,29 @@ pub struct SettingsDocument {
 }
 
 impl SettingsDocument {
+    pub fn usable(&self, catalog: &Catalog, texts: &TextCatalog) -> Self {
+        let mut settings = self.settings.clone();
+        settings.retain(|key, value| check(catalog, key, value).is_ok());
+        Self {
+            settings,
+            texts: texts.usable(&self.texts),
+        }
+    }
+
+    pub fn without_defaults(mut self, catalog: &Catalog, texts: &TextCatalog) -> Self {
+        self.settings.retain(|key, value| {
+            catalog
+                .setting(key)
+                .is_none_or(|setting| setting.default != *value)
+        });
+        for (language, changed) in &mut self.texts {
+            let originals = texts.by_language().get(language);
+            changed.retain(|key, text| originals.and_then(|all| all.get(key)) != Some(text));
+        }
+        self.texts.retain(|_, changed| !changed.is_empty());
+        self
+    }
+
     pub fn problems(&self, catalog: &Catalog, texts: &TextCatalog) -> Vec<Problem> {
         let mut problems: Vec<_> = self
             .settings
