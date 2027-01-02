@@ -21,8 +21,8 @@ Only the player who built a route sees it as a route, with its shipments. Where 
 | Request | Answer |
 |---|---|
 | `GET /v1/trade` | Goods, routes and shipments of the player |
-| `POST /v1/shipments` | Sends goods on a route |
-| `DELETE /v1/trade-routes/{routeId}` | Closes a route |
+| `POST /v1/trade/shipments` | Sends goods on a route |
+| `DELETE /v1/trade/routes/{routeId}` | Closes a route |
 
 The types are in `packages/api-contract/src/trade.rs`.
 
