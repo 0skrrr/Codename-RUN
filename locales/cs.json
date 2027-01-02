@@ -756,6 +756,7 @@
   "problem.routeNotFound": "Tato trasa už neexistuje.",
   "problem.runDeleted": "Tento běh byl smazán.",
   "problem.runNotFound": "Tento běh na serveru není.",
+  "problem.runPartsMissing": "Část běhu ještě nedorazila. Zkus ho nahrát znovu.",
   "problem.shipmentTooSmall": "Pošli toho najednou víc.",
   "problem.storageFailed": "Data v zařízení nejde přečíst nebo uložit. Zkontroluj volné místo.",
   "problem.tooEarly": "Základnu zatím nejde znovu přesunout.",

@@ -756,6 +756,7 @@
   "problem.routeNotFound": "This route is gone.",
   "problem.runDeleted": "This run was deleted.",
   "problem.runNotFound": "This run isn’t on the server.",
+  "problem.runPartsMissing": "Part of the run hasn't arrived yet. Try uploading it again.",
   "problem.shipmentTooSmall": "Send a bit more at once.",
   "problem.storageFailed": "The data on this device couldn’t be read or saved. Check the free space.",
   "problem.tooEarly": "You can’t move your base again yet.",
