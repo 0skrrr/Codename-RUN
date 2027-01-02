@@ -6,7 +6,7 @@ Status: the app draws the game map described under [Game map in the app](#game-m
 `GameMap` in `apps/client/src/features/map` draws everything on one MapLibre map. It needs no server and no Tauri, so the map viewer can use it too.
 
 - **The town is a game board.** Every ground hex has one colour: forest, green, built, water or open. Roads and paths lie on top, with street names when zoomed in.
-- **Territory** is drawn as whole areas with a soft glowing border. Zoomed in, every hex shows its strength. Your land always has the same colour. Rivals get colours that differ from their neighbours and stay the same while the map moves.
+- **Territory** is drawn as whole areas with a soft glowing border. Thin or tiny areas get less smoothing and a narrower glow (`board/outline.ts`): full smoothing shrinks a single hex to a dot, and a wide glow crosses itself and draws a star. Zoomed in, every hex shows its strength. Your land always has the same colour. Rivals get colours that differ from their neighbours and stay the same while the map moves.
 - **Trade routes** are chains of hexes on the same map. A bigger hex carries more per day.
 - **Zoomed out**, hexes merge into bigger ones. A big hex gets a colour when more than half of it is claimed; the biggest owner wins. Your own land always shows.
 - **All colours and sizes come from the [live settings](live-settings.md)** (`theme.*.map`). Changing them needs no new app.

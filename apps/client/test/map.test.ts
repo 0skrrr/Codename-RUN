@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cellToChildren, cellToParent, gridDisk, latLngToCell } from "h3-js";
+import { cellToChildren, cellsToMultiPolygon, cellToParent, gridDisk, latLngToCell } from "h3-js";
 import { assignColorSlots } from "../src/features/map/board/ownerColors.ts";
+import { territoryOutline } from "../src/features/map/board/outline.ts";
 import { boundsAround, padded, readableResolution } from "../src/features/map/board/resolution.ts";
 import { cellsByOwner } from "../src/features/map/board/territory.ts";
 import { shipmentPosition } from "../src/features/map/board/trade.ts";
 import { territoryBox } from "../src/features/map/screen/territoryBox.ts";
+import type { LngLat } from "../src/features/map/types.ts";
 import type { PublicPlayer, Territory, TradeRoute } from "../src/shared/api/types.ts";
 
 const HOME = latLngToCell(49.2265, 17.6667, 11);
@@ -66,6 +68,21 @@ describe("game map", () => {
 
     assert.notDeepEqual(start, middle);
     assert.deepEqual(shipmentPosition(shipment, route, 500), shipmentPosition(shipment, route, 100));
+  });
+
+  it("keeps a single hex nearly full size and glows less on small land", () => {
+    const outlineOf = (cells: string[]) => {
+      const [area = []] = cellsToMultiPolygon(cells, true) as LngLat[][][];
+      return { area, ...territoryOutline(area, HOME) };
+    };
+    const single = outlineOf([HOME]);
+    const big = outlineOf(gridDisk(HOME, 6));
+    const height = (ring: LngLat[] = []) =>
+      Math.max(...ring.map(([, y]) => y)) - Math.min(...ring.map(([, y]) => y));
+
+    assert.ok(height(single.rings[0]) > height(single.area[0]) * 0.8);
+    assert.ok(single.glowShare < 0.5);
+    assert.equal(big.glowShare, 1);
   });
 
   it("uses bigger hexes when zoomed out and fits the view around points", () => {

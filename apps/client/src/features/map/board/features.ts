@@ -30,7 +30,6 @@ const CORNER_STEPS = 3;
 const MAX_CORNER_SHARE = 0.5;
 const CUT_SHARE = 0.25;
 const HALF = 0.5;
-const RELAX_STEPS = 6;
 
 export function collect(features: MapFeature[]): MapFeatures {
   return { type: "FeatureCollection", features };
@@ -61,9 +60,9 @@ export function between([x1, y1]: LngLat, [x2, y2]: LngLat, share: number): LngL
   return [x1 + (x2 - x1) * share, y1 + (y2 - y1) * share];
 }
 
-export function smoothRing(ring: readonly LngLat[]): LngLat[] {
+export function smoothRing(ring: readonly LngLat[], relaxSteps: number): LngLat[] {
   let corners = openRing(ring);
-  for (let step = 0; step < RELAX_STEPS; step++) corners = relaxCorners(corners);
+  for (let step = 0; step < relaxSteps; step++) corners = relaxCorners(corners);
   return closeRing(cutCorners(corners));
 }
 

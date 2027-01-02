@@ -30,6 +30,7 @@ const DETAIL_FILL_SHARE = 0.35;
 const MAP_FONT = "Lexend Variable";
 const GLOW_OPACITY = 0.8;
 const GLOW_BLUR_SHARE = 0.6;
+const GLOW_SHARE: ExpressionSpecification = ["get", "glowShare"];
 const TERRITORY_TILE_BUFFER = 256;
 const STREETS_ZOOM = 14.5;
 const PATHS_ZOOM = 15;
@@ -134,9 +135,9 @@ function territoryLayers({ map }: ModeTheme): LayerSpecification[] {
       paint: {
         "line-color": color,
         "line-opacity": ["*", GLOW_OPACITY, ["get", "fillOpacity"]],
-        "line-width": byZoom(glow),
-        "line-offset": byZoom(glow / 2),
-        "line-blur": byZoom(glow * GLOW_BLUR_SHARE),
+        "line-width": byZoom(glow, GLOW_SHARE),
+        "line-offset": byZoom(glow / 2, GLOW_SHARE),
+        "line-blur": byZoom(glow * GLOW_BLUR_SHARE, GLOW_SHARE),
       },
     },
     {
@@ -317,6 +318,17 @@ function roadWidth(factor: number, main: number, street: number): ExpressionSpec
   return ["case", IS_MAIN, main * factor, street * factor];
 }
 
-function byZoom(width: number): ExpressionSpecification {
-  return ["interpolate", ["exponential", 2], ["zoom"], 11, width / 4, 14, width, 17, width * 3];
+function byZoom(width: number, share: ExpressionSpecification | 1 = 1): ExpressionSpecification {
+  const scaled = (size: number): ExpressionSpecification => ["*", size, share];
+  return [
+    "interpolate",
+    ["exponential", 2],
+    ["zoom"],
+    11,
+    scaled(width / 4),
+    14,
+    scaled(width),
+    17,
+    scaled(width * 3),
+  ];
 }

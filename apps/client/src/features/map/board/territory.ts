@@ -2,7 +2,8 @@ import { cellsToMultiPolygon, cellToChildrenSize, cellToParent } from "h3-js";
 import type { OwnerTerritory, Territory } from "../../../shared/api/types.ts";
 import type { MapTheme } from "../../../shared/theme/types.ts";
 import { FINEST_RESOLUTION, type LngLat } from "../types.ts";
-import { collect, smoothRing, type MapFeature, type MapFeatures } from "./features.ts";
+import { collect, type MapFeature, type MapFeatures } from "./features.ts";
+import { territoryOutline } from "./outline.ts";
 import type { ColorSlots } from "./ownerColors.ts";
 import { ownerColor } from "./strength.ts";
 
@@ -19,23 +20,25 @@ export function territoryFeatures(
   slots: ColorSlots,
   theme: MapTheme,
 ): MapFeatures {
-  const features = [...cellsByOwner(territory, resolution)].map(
-    ([{ owner }, cells]): MapFeature => {
+  const features = [...cellsByOwner(territory, resolution)].flatMap(
+    ([{ owner }, cells]): MapFeature[] => {
       const style = owner.isMe ? theme.you : theme.rivals;
       const areas = cellsToMultiPolygon(cells, true) as LngLat[][][];
-      return {
-        type: "Feature",
-        geometry: {
-          type: "MultiPolygon",
-          coordinates: areas.map((rings) => rings.map(smoothRing)),
-        },
-        properties: {
-          isMe: owner.isMe,
-          color: owner.isMe ? theme.you.color : ownerColor(theme, slots.get(owner.number) ?? 0),
-          fillOpacity: style.fillOpacity,
-          borderWidth: style.borderWidth,
-        },
-      };
+      const color = owner.isMe ? theme.you.color : ownerColor(theme, slots.get(owner.number) ?? 0);
+      return areas.map((area) => {
+        const { rings, glowShare } = territoryOutline(area, cells[0] as string);
+        return {
+          type: "Feature",
+          geometry: { type: "Polygon", coordinates: rings },
+          properties: {
+            isMe: owner.isMe,
+            color,
+            glowShare,
+            fillOpacity: style.fillOpacity,
+            borderWidth: style.borderWidth,
+          },
+        };
+      });
     },
   );
   return collect(features.sort((first, second) => rank(first) - rank(second)));
