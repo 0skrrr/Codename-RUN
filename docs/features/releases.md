@@ -20,15 +20,23 @@ GET /v1/compatibility?platform=android&version=0.0.1
 ## How apps update
 | Platform | File | Update |
 |---|---|---|
-| Android | `codename-run-android.apk` | Compares its version with the newest release and opens the APK download. The player confirms the install. |
+| Android | `codename-run-android.apk` | Downloads the new APK itself and opens Android's installer. The player confirms, then taps Open. |
 | macOS | `codename-run-macos.dmg` | Updates itself. |
 | Windows | `codename-run-windows-setup.exe` | Updates itself. |
 | Linux | `codename-run-linux.AppImage` | Updates itself. |
 | Garmin | `codename-run-garmin.iq` | Upload to the Connect IQ store by hand. The store updates the watches. |
 
-`latest.json` in the newest published release lists the computer updates and their signatures. An app installs an update only if its signature matches the public key built into it. Test builds have no key and say that they cannot update.
+`latest.json` in the newest published release lists the computer updates and their signatures. An app installs an update only if its signature matches the public key built into it. Test builds without signing keys say that they cannot update. The signature also names its version (`requireSignedVersion`), so nobody can pass off an old signed build as a new one.
 
 The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
+
+- **When it checks:** at the start, every three hours, when the app comes back to the front after 15 minutes, and when the connection returns. After a failure it tries again after 5 seconds, 15 seconds, 1 minute and then every 5 minutes.
+- **During a run** the update waits, because installing closes the app.
+- **If the server no longer supports the version,** the app stays blocked until it is updated, even when the connection drops.
+- **Android** checks that the new APK has the same signing key. The app also checks that it is the same app. A finished download is kept, so trying again does not download it twice.
+- **Samsung's Auto Blocker** stops installs from outside the stores. The app says so after opening the installer.
+- **Stores:** Google Play does not allow apps that update themselves. Leave out the plugin `app-installer` and its permission in a store build.
+- The app needs Android's permission to install apps (`REQUEST_INSTALL_PACKAGES`). Android asks the player for it the first time.
 
 ## Make a release
 1. Run `pnpm release:version 0.2.0`. It changes `Cargo.toml`, `Cargo.lock` and the Garmin app. Merge that through a pull request.
@@ -38,7 +46,7 @@ The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
 A release stops if the tag and the version differ, if the commit is not on `main`, or if a setting below is missing.
 
 ### Test releases
-A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away and needs no signing keys. Those apps cannot update themselves, so testers install the next version by hand and uninstall the Android app first. Apps never see a test release as an update. You can also create the tag by publishing a pre-release on GitHub's releases page. The build then adds the files to it.
+A `test-v0.0.1` tag, on any branch, publishes a pre-release straight away. If the signing keys are set, it is signed exactly like a real release, so testers can update from it. Without the keys, the apps cannot update themselves, and the Android app must be uninstalled before the next version. Apps never see a test release as an update. You can also create the tag by publishing a pre-release on GitHub's releases page. The build then adds the files to it.
 
 ## Deploy the server
 The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/codename-run/`. A push to `main` that changes the server runs the checks, builds it, signs it with `DEPLOY_SSH_KEY` and publishes it in the release named `server`. kopcil7 looks there about every two minutes and installs it.
@@ -48,7 +56,7 @@ The server runs on kopcil7 under `https://kopcil7.vps.creativniprojekty.cz/coden
 - kopcil7 installs only versions with a valid signature, and never an older one. The server side lives in [kopcil7-server](https://github.com/0skrrr/kopcil7-server), in `projects/codename-run`.
 - `/codename-run/health` answers with the commit that is running. The deploy waits up to ten minutes until it sees the new one, and fails otherwise.
 - If the new version does not answer, kopcil7 goes back to the previous one and does not try that build again.
-- **Temporary:** the branch of PR 7 also deploys, so the server can run before the merge. Remove it from `deploy.yml` when PR 7 is merged.
+- Only `main` deploys. Other branches never change the live server.
 
 ## One-time setup
 Set these in the repository under **Settings → Secrets and variables → Actions**.
@@ -84,7 +92,7 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 - **Android developer verification:** Google is starting to require verified developers for apps on certified phones, stores included. See [Google's guide](https://developer.android.com/developer-verification).
 - **`cz.codenamerun.client` is a provisional app ID.** It cannot change after the first store release.
 - **The Android project is generated during the build** and not committed. Commit it when the app gets its first Kotlin code.
-- **Test APKs** are signed with a throwaway key, so uninstall one before installing another.
+- **Test APKs from pull requests** are signed with a throwaway key, so uninstall one before installing another.
 
 ## Workflows
 | File | Runs on | Does |
@@ -92,6 +100,7 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 | `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
 | `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
 | `release.yml` | `v*` and `test-v*` tags | Checks and builds, then a signed draft or a test release |
+| `update-tests.yml` | pull requests that change updates | Installs version 0.1.0, updates it to 0.2.0 and waits for the restart, on macOS, Windows, Linux and an Android emulator. Uses throwaway keys and a page that updates without a tap |
 | `release-keys.yml` | pull requests that change `scripts/` | Tests the key script on a Mac |
 | `deploy.yml` | `main`, when the server changes | Checks, build, signed `server` release, wait for kopcil7 |
 
