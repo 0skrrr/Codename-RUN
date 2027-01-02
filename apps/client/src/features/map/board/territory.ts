@@ -1,10 +1,17 @@
-import { cellsToMultiPolygon, cellToChildrenSize, cellToParent, getResolution } from "h3-js";
+import { cellsToMultiPolygon, cellToChildrenSize, cellToParent } from "h3-js";
+import type { OwnerTerritory, Territory } from "../../../shared/api/types.ts";
 import type { MapTheme } from "../../../shared/theme/types.ts";
-import type { LngLat, OwnedHex, Territory } from "../types.ts";
-import { collect, smoothRing, type MapFeatures } from "./features.ts";
+import { FINEST_RESOLUTION, type LngLat } from "../types.ts";
+import { collect, smoothRing, type MapFeature, type MapFeatures } from "./features.ts";
 import type { ColorSlots } from "./ownerColors.ts";
+import { ownerColor } from "./strength.ts";
 
 const MIN_CLAIMED_SHARE = 0.5;
+
+interface HexShare {
+  readonly count: number;
+  readonly territory: OwnerTerritory;
+}
 
 export function territoryFeatures(
   territory: Territory,
@@ -12,58 +19,64 @@ export function territoryFeatures(
   slots: ColorSlots,
   theme: MapTheme,
 ): MapFeatures {
-  const cellsByOwner = new Map<string, string[]>();
-  for (const { cell, ownerId } of simplified(territory.hexes, resolution)) {
-    const cells = cellsByOwner.get(ownerId);
-    if (cells) cells.push(cell);
-    else cellsByOwner.set(ownerId, [cell]);
-  }
-  return collect(
-    territory.owners.flatMap(({ id, isYou }) => {
-      const cells = cellsByOwner.get(id);
-      if (!cells) return [];
+  const features = [...cellsByOwner(territory, resolution)].map(
+    ([{ owner }, cells]): MapFeature => {
+      const style = owner.isMe ? theme.you : theme.rivals;
       const areas = cellsToMultiPolygon(cells, true) as LngLat[][][];
-      const style = isYou ? theme.you : theme.rivals;
-      return [
-        {
-          type: "Feature" as const,
-          geometry: {
-            type: "MultiPolygon" as const,
-            coordinates: areas.map((rings) => rings.map(smoothRing)),
-          },
-          properties: {
-            isYou,
-            color: isYou ? theme.you.color : rivalColor(theme, slots.get(id) ?? 0),
-            fillOpacity: style.fillOpacity,
-            borderWidth: style.borderWidth,
-          },
+      return {
+        type: "Feature",
+        geometry: {
+          type: "MultiPolygon",
+          coordinates: areas.map((rings) => rings.map(smoothRing)),
         },
-      ];
-    }),
+        properties: {
+          isMe: owner.isMe,
+          color: owner.isMe ? theme.you.color : ownerColor(theme, slots.get(owner.number) ?? 0),
+          fillOpacity: style.fillOpacity,
+          borderWidth: style.borderWidth,
+        },
+      };
+    },
   );
+  return collect(features.sort((first, second) => rank(first) - rank(second)));
 }
 
-export function simplified(hexes: readonly OwnedHex[], resolution: number): readonly OwnedHex[] {
-  const finest = hexes[0] && getResolution(hexes[0].cell);
-  if (finest === undefined || finest <= resolution) return hexes;
-  const countsByParent = new Map<string, Map<string, number>>();
-  for (const { cell, ownerId } of hexes) {
-    const parent = cellToParent(cell, resolution);
-    const counts = countsByParent.get(parent) ?? new Map<string, number>();
-    counts.set(ownerId, (counts.get(ownerId) ?? 0) + 1);
-    countsByParent.set(parent, counts);
+export function cellsByOwner(
+  territory: Territory,
+  resolution: number,
+): Map<OwnerTerritory, string[]> {
+  const cells = new Map<OwnerTerritory, string[]>();
+  for (const [cell, { territory: owner }] of leaders(territory, resolution)) {
+    const owned = cells.get(owner);
+    if (owned) owned.push(cell);
+    else cells.set(owner, [cell]);
   }
-  return [...countsByParent].flatMap(([cell, counts]) => {
-    const claimed = [...counts.values()].reduce((sum, count) => sum + count, 0);
-    if (claimed / cellToChildrenSize(cell, finest) <= MIN_CLAIMED_SHARE) return [];
-    return [{ cell, ownerId: leader(counts) }];
-  });
+  return cells;
 }
 
-function leader(counts: ReadonlyMap<string, number>): string {
-  return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
+function leaders(territory: Territory, resolution: number): Map<string, HexShare> {
+  const isFinest = territory.resolution === FINEST_RESOLUTION;
+  const shown = Math.min(resolution, territory.resolution);
+  const claimed = new Map<string, number>();
+  const leading = new Map<string, HexShare>();
+  for (const owner of territory.owners) {
+    const counts = new Map<string, number>();
+    for (const [cell, amount] of owner.hexes) {
+      const parent = shown === territory.resolution ? cell : cellToParent(cell, shown);
+      counts.set(parent, (counts.get(parent) ?? 0) + (isFinest ? 1 : amount));
+    }
+    for (const [cell, count] of counts) {
+      claimed.set(cell, (claimed.get(cell) ?? 0) + count);
+      if (count > (leading.get(cell)?.count ?? 0)) leading.set(cell, { count, territory: owner });
+    }
+  }
+  for (const [cell, { territory: owner }] of leading) {
+    const share = (claimed.get(cell) ?? 0) / cellToChildrenSize(cell, FINEST_RESOLUTION);
+    if (share <= MIN_CLAIMED_SHARE && !owner.owner.isMe) leading.delete(cell);
+  }
+  return leading;
 }
 
-function rivalColor(theme: MapTheme, slot: number): string {
-  return theme.rivals.colors[slot % theme.rivals.colors.length] as string;
+function rank({ properties }: MapFeature): number {
+  return properties.isMe ? 1 : 0;
 }

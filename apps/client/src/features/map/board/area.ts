@@ -54,7 +54,7 @@ export function terrainTiles(
 
 function storedTerrain(packed: PackedArea, cell: string): Terrain | undefined {
   const block = packed.terrain[cellToParent(cell, BLOCK_RESOLUTION)];
-  return block && TERRAINS[Number(block[cellToChildPos(cell, BLOCK_RESOLUTION)])];
+  return block ? TERRAINS[Number(block[cellToChildPos(cell, BLOCK_RESOLUTION)])] : undefined;
 }
 
 function mainTerrain(children: readonly (Terrain | undefined)[]): Terrain | undefined {

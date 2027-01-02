@@ -47,8 +47,6 @@ export interface MapTheme {
     readonly outline: string;
     readonly minSize: number;
     readonly maxSize: number;
-    readonly othersOpacity: number;
-    readonly packetSpeed: number;
   };
 }
 
