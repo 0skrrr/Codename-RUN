@@ -1,10 +1,10 @@
 import { call } from "../../shared/api.ts";
 import { element } from "../../shared/dom.ts";
 import { t } from "../../shared/i18n.ts";
-import { loadInto, pageTitle } from "../../shared/page.ts";
+import { pageTitle, pagedList } from "../../shared/page.ts";
 import { formatTime } from "../../shared/time.ts";
 import { playerName } from "./format.ts";
-import type { PlayerOverview } from "./types.ts";
+import { ENTRIES_PER_PAGE, type PlayerOverview } from "./types.ts";
 
 const SEARCH_DELAY_MS = 250;
 
@@ -15,9 +15,9 @@ export function playersPage(): HTMLElement {
   let timer: ReturnType<typeof setTimeout> | undefined;
   search.addEventListener("input", () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void showPlayers(), SEARCH_DELAY_MS);
+    timer = setTimeout(showPlayers, SEARCH_DELAY_MS);
   });
-  void showPlayers();
+  showPlayers();
   return element(
     "div",
     {},
@@ -26,15 +26,15 @@ export function playersPage(): HTMLElement {
     list,
   );
 
-  function showPlayers(): Promise<void> {
-    return loadInto(list, async () => {
-      const query = encodeURIComponent(search.value.trim());
-      const players = await call<PlayerOverview[]>("GET", `admin/players?search=${query}`);
-      if (players.length === 0) {
-        return [element("p", { className: "empty" }, t("admin.players.noneFound"))];
-      }
-      return [table(players)];
+  function showPlayers(): void {
+    const query = encodeURIComponent(search.value.trim());
+    const players = pagedList<PlayerOverview>({
+      pageSize: ENTRIES_PER_PAGE,
+      emptyText: t("admin.players.noneFound"),
+      load: (_, loaded) => call("GET", `admin/players?search=${query}&offset=${loaded}`),
+      render: table,
     });
+    list.replaceChildren(players);
   }
 }
 

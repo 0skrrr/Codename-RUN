@@ -26,7 +26,7 @@ export function loadInto(
 }
 
 export interface PagedListOptions<Entry> {
-  load: (after: Entry | undefined) => Promise<readonly Entry[]>;
+  load: (after: Entry | undefined, loaded: number) => Promise<readonly Entry[]>;
   pageSize: number;
   emptyText: string;
   render: (entries: readonly Entry[]) => Node;
@@ -38,7 +38,7 @@ export function pagedList<Entry>(options: PagedListOptions<Entry>): HTMLElement 
   let hasMore = true;
   const showMore = (): Promise<void> =>
     loadInto(content, async () => {
-      const page = await options.load(entries.at(-1));
+      const page = await options.load(entries.at(-1), entries.length);
       entries.push(...page);
       hasMore = page.length === options.pageSize;
       if (entries.length === 0) return [element("p", { className: "empty" }, options.emptyText)];

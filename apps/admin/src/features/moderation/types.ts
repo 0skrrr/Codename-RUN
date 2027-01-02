@@ -1,3 +1,6 @@
+export const COUNTED = "counted";
+export const ENTRIES_PER_PAGE = 30;
+
 export interface Signal {
   code: string;
   points: number;
@@ -52,11 +55,18 @@ export interface PlayerOverview {
   openReports: number;
 }
 
+export interface RunResult {
+  status: string;
+  reason: string | null;
+  distanceMeters: number;
+  claimedHexes: number;
+}
+
 export interface PlayerRun {
   runId: string;
   startedAtMs: number;
   finishedAtMs: number;
-  result: { status: string; reason: string | null; distanceMeters: number; claimedHexes: number };
+  result: RunResult;
   signals: readonly Signal[];
 }
 
@@ -75,10 +85,10 @@ export interface PlayerReport {
 }
 
 export interface StrategicPoint {
-  pointId: string;
+  id: string;
   name: string;
   latitude: number;
   longitude: number;
-  owner: { name: string | null } | null;
-  level: number;
+  ownerId: string | null;
+  strengthPercent: number;
 }

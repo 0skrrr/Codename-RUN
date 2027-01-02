@@ -25,6 +25,10 @@ pub enum AdminErrorCode {
     NotFound,
     SettingsChanged,
     SettingsRefused,
+    AlreadyDecided,
+    NameTaken,
+    InvalidName,
+    AccountNeeded,
     Unavailable,
 }
 
@@ -45,9 +49,9 @@ impl AdminError {
 
     fn status(&self) -> StatusCode {
         match self.code {
-            AdminErrorCode::InvalidRequest | AdminErrorCode::PasswordTooWeak => {
-                StatusCode::BAD_REQUEST
-            }
+            AdminErrorCode::InvalidRequest
+            | AdminErrorCode::InvalidName
+            | AdminErrorCode::PasswordTooWeak => StatusCode::BAD_REQUEST,
             AdminErrorCode::SignedOut
             | AdminErrorCode::SignInRefused
             | AdminErrorCode::InviteNotValid
@@ -57,7 +61,11 @@ impl AdminError {
             }
             AdminErrorCode::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
             AdminErrorCode::NotFound => StatusCode::NOT_FOUND,
-            AdminErrorCode::AdminExists | AdminErrorCode::SettingsChanged => StatusCode::CONFLICT,
+            AdminErrorCode::AdminExists
+            | AdminErrorCode::SettingsChanged
+            | AdminErrorCode::AlreadyDecided
+            | AdminErrorCode::NameTaken
+            | AdminErrorCode::AccountNeeded => StatusCode::CONFLICT,
             AdminErrorCode::SettingsRefused => StatusCode::UNPROCESSABLE_ENTITY,
             AdminErrorCode::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
@@ -80,7 +88,13 @@ impl From<ApiError> for AdminError {
     fn from(ApiError(code): ApiError) -> Self {
         Self::new(match code {
             ErrorCode::InvalidRequest => AdminErrorCode::InvalidRequest,
-            ErrorCode::RunNotFound => AdminErrorCode::NotFound,
+            ErrorCode::RunNotFound | ErrorCode::PlayerNotFound | ErrorCode::PointNotFound => {
+                AdminErrorCode::NotFound
+            }
+            ErrorCode::AlreadyDecided => AdminErrorCode::AlreadyDecided,
+            ErrorCode::NameTaken => AdminErrorCode::NameTaken,
+            ErrorCode::InvalidName => AdminErrorCode::InvalidName,
+            ErrorCode::AccountNeeded => AdminErrorCode::AccountNeeded,
             _ => AdminErrorCode::Unavailable,
         })
     }

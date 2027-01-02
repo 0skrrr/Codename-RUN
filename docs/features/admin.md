@@ -35,6 +35,13 @@ Other admins get such a link from an owner, on the Admins page.
 - Each change and its entry in the activity list are saved in one transaction. Looking at a held run is listed too, because tracks show where people live.
 - Admin accounts are separate from player accounts.
 
+### Deciding about runs and players
+- The pages only call the functions of `apps/api/src/features/moderation`; the game owns the rules. What was decided and its entry in the activity list are saved together or not at all.
+- A run that an admin counts can still be rejected, for example because it overlaps another run. The panel then says so and gives the reason.
+- **Take back** undoes what a run changed on the map, except where someone has run since. Visits to strategic points and capacity added to trade routes stay.
+- **Reset password** makes a new recovery code, never a password. The code is shown once and is not in the activity list.
+- Deleting a player cannot be undone. The activity list keeps the player's name and number.
+
 **Known limit:** the panel shares its address with the other projects on kopcil7. A security hole in one of them could act in the panel of a signed-in admin. An own subdomain would remove that risk.
 
 ## Code
