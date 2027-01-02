@@ -9,6 +9,7 @@ const TEXT = "en:client.title";
 
 const overview: SettingsOverview = {
   revision: 3,
+  looks: [],
   groups: [
     {
       id: "app.brand",

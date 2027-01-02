@@ -2,18 +2,34 @@ import { button, element } from "../../shared/dom.ts";
 import { t } from "../../shared/i18n.ts";
 import { pageTitle } from "../../shared/page.ts";
 import { appPreview } from "./appPreview.ts";
+import type { Draft } from "./draft.ts";
 import { settingCard } from "./settingRow.ts";
 import type { Workspace } from "./workspace.ts";
 
 const MODES = ["light", "dark"] as const;
 type Mode = (typeof MODES)[number];
 
+function themeKeys(draft: Draft): string[] {
+  return draft.overview.groups
+    .filter(({ id }) => id.startsWith("theme."))
+    .flatMap((group) => group.settings.map((setting) => setting.key));
+}
+
 export function lookPage(workspace: Workspace): HTMLElement {
   let mode: Mode = "light";
   const cards = element("div", { className: "cards" });
   const preview = appPreview();
-  const reset = button(t("admin.look.reset"), () => {
-    workspace.draft.reset(shownCards.flatMap((card) => card.settings.map((setting) => setting.key)));
+  const ready = element(
+    "select",
+    { attributes: { "aria-label": t("admin.look.ready") } },
+    new Option(t("admin.look.ready"), ""),
+    ...workspace.draft.overview.looks.map(({ id }) => new Option(t(`admin.look.ready.${id}`), id)),
+  );
+  ready.addEventListener("change", () => {
+    const { draft } = workspace;
+    const look = draft.overview.looks.find(({ id }) => id === ready.value);
+    if (look) draft.applyLook(look, themeKeys(draft));
+    ready.value = "";
     draw();
   });
   const tabs = MODES.map((name) => {
@@ -27,7 +43,7 @@ export function lookPage(workspace: Workspace): HTMLElement {
   const page = element(
     "div",
     {},
-    pageTitle(t("admin.page.look"), t("admin.page.look.about"), reset),
+    pageTitle(t("admin.page.look"), t("admin.page.look.about"), ready),
     element(
       "div",
       { className: "look" },

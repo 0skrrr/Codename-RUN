@@ -35,9 +35,15 @@ export interface SettingsDocument {
   texts: Texts;
 }
 
+export interface Look {
+  id: string;
+  settings: Readonly<Record<string, Value>>;
+}
+
 export interface SettingsOverview {
   groups: readonly SettingGroup[];
   texts: Texts;
+  looks: readonly Look[];
   revision: number;
   document: SettingsDocument;
 }

@@ -2,7 +2,7 @@ mod app_config;
 mod catalogs;
 mod revisions;
 
-pub use catalogs::{setting_catalog, text_catalog};
+pub use catalogs::{looks, setting_catalog, text_catalog};
 pub use revisions::{NewRevision, PublishError, Revision, current_document, publish, read, recent};
 
 use crate::shared::{api_error::ApiError, database::Database};

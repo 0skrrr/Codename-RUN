@@ -227,7 +227,6 @@
   "admin.look.mode": "Colour mode",
   "admin.look.light": "Light",
   "admin.look.dark": "Dark",
-  "admin.look.reset": "Reset these to default",
   "admin.preview.title": "Preview of the app",
   "admin.preview.hint": "A simplified preview of your unpublished changes.",
   "admin.preview.run": "Morning run",
@@ -549,5 +548,9 @@
   "admin.log.action.reportClosed": "Closed a report",
   "admin.log.action.pointAdded": "Added the point {target}",
   "admin.log.action.pointChanged": "Changed the point {target}",
-  "admin.log.action.pointRemoved": "Removed the point {target}"
+  "admin.log.action.pointRemoved": "Removed the point {target}",
+  "admin.look.ready": "Start from a ready-made look",
+  "admin.look.ready.playful": "Playful (default)",
+  "admin.look.ready.paper": "Paper",
+  "admin.look.ready.neon": "Neon"
 }

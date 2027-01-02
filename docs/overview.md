@@ -33,6 +33,8 @@ The full brainstorm, references and competitor screenshots live in the team FigJ
 | Bases | [features/bases.md](features/bases.md) |
 | Trade routes | [features/trade-routes.md](features/trade-routes.md) |
 | Players and clans | [features/players.md](features/players.md) |
+| Admin panel | [features/admin.md](features/admin.md) |
+| Live settings and app look | [features/live-settings.md](features/live-settings.md) |
 
 ## Later ideas
 - Route suggestions.

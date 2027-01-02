@@ -227,7 +227,6 @@
   "admin.look.mode": "Barevný režim",
   "admin.look.light": "Světlý",
   "admin.look.dark": "Tmavý",
-  "admin.look.reset": "Vrátit výchozí vzhled",
   "admin.preview.title": "Náhled aplikace",
   "admin.preview.hint": "Zjednodušený náhled nezveřejněných změn.",
   "admin.preview.run": "Ranní běh",
@@ -549,5 +548,9 @@
   "admin.log.action.reportClosed": "Uzavření nahlášení",
   "admin.log.action.pointAdded": "Přidání bodu {target}",
   "admin.log.action.pointChanged": "Úprava bodu {target}",
-  "admin.log.action.pointRemoved": "Odebrání bodu {target}"
+  "admin.log.action.pointRemoved": "Odebrání bodu {target}",
+  "admin.look.ready": "Začít od hotového vzhledu",
+  "admin.look.ready.playful": "Hravý (výchozí)",
+  "admin.look.ready.paper": "Papír",
+  "admin.look.ready.neon": "Neon"
 }

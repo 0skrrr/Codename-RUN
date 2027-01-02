@@ -5,7 +5,7 @@ use super::{
     session::SignedInAdmin,
 };
 use crate::{
-    features::live_settings::{self, NewRevision, Revision, setting_catalog, text_catalog},
+    features::live_settings::{self, NewRevision, Revision, looks, setting_catalog, text_catalog},
     shared::api_error::ApiError,
 };
 use axum::{
@@ -16,7 +16,7 @@ use axum::{
     },
     http::StatusCode,
 };
-use codename_run_live_settings::{Problem, SettingGroup, SettingsDocument, TextOverrides};
+use codename_run_live_settings::{Look, Problem, SettingGroup, SettingsDocument, TextOverrides};
 use serde::{Deserialize, Serialize};
 
 const MAX_NOTE_LENGTH: usize = 200;
@@ -25,6 +25,7 @@ const MAX_NOTE_LENGTH: usize = 200;
 pub struct SettingsOverview {
     groups: &'static [SettingGroup],
     texts: &'static TextOverrides,
+    looks: &'static [Look],
     revision: i64,
     document: SettingsDocument,
 }
@@ -63,6 +64,7 @@ pub async fn read(
     Ok(Json(SettingsOverview {
         groups: settings.groups(),
         texts: texts.by_language(),
+        looks: looks()?,
         revision,
         document: document.usable(settings, texts),
     }))

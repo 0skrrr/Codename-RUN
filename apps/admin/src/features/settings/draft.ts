@@ -1,4 +1,4 @@
-import type { Change, Setting, SettingsDocument, SettingsOverview, Value } from "./types.ts";
+import type { Change, Look, Setting, SettingsDocument, SettingsOverview, Value } from "./types.ts";
 
 const TEXT_KEY = /^([a-z]{2}):(.+)$/;
 
@@ -70,6 +70,11 @@ export class Draft {
 
   reset(keys: readonly string[]): void {
     for (const key of keys) this.#remember(key, this.defaultOf(key) ?? null);
+    this.#notify();
+  }
+
+  applyLook(look: Look, keys: readonly string[]): void {
+    for (const key of keys) this.#remember(key, look.settings[key] ?? this.defaultOf(key) ?? null);
     this.#notify();
   }
 
