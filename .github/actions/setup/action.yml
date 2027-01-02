@@ -1,0 +1,20 @@
+name: Set up tools
+description: Installs pnpm, Node.js, the JavaScript packages and the Rust build cache
+inputs:
+  rust-cache-key:
+    description: Separates the Rust build caches of different jobs; empty means the job does not build Rust
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 24
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.rust-cache-key != ''
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      with:
+        shared-key: ${{ inputs.rust-cache-key }}

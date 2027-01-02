@@ -1,0 +1,139 @@
+{
+  "groups": [
+    {
+      "id": "rules.runs",
+      "settings": [
+        { "name": "minDistanceMeters", "kind": "integer", "min": 0, "max": 20000, "step": 100, "unit": "m", "default": 1000 },
+        { "name": "maxAccuracyMeters", "kind": "integer", "min": 5, "max": 100, "step": 1, "unit": "m", "default": 25 },
+        { "name": "uploadWindowHours", "kind": "integer", "min": 1, "max": 720, "step": 1, "unit": "h", "default": 48 },
+        { "name": "isAccountRequired", "kind": "toggle", "default": false }
+      ]
+    },
+    {
+      "id": "rules.hexes",
+      "settings": [
+        { "name": "maxStrength", "kind": "integer", "min": 1, "max": 10, "step": 1, "default": 3 },
+        { "name": "sameHexPauseHours", "kind": "integer", "min": 0, "max": 168, "step": 1, "unit": "h", "default": 20 }
+      ]
+    },
+    {
+      "id": "rules.fading",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "days", "kind": "integer", "min": 1, "max": 365, "step": 1, "unit": "d", "default": 14 }
+      ]
+    },
+    {
+      "id": "rules.loops",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "maxHexes", "kind": "integer", "min": 0, "max": 10000, "step": 50, "default": 1000 },
+        { "name": "closingDistanceMeters", "kind": "integer", "min": 0, "max": 500, "step": 10, "unit": "m", "default": 50 }
+      ]
+    },
+    {
+      "id": "rules.rides",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "strengthPercent", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 35 },
+        { "name": "tradePercent", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 35 }
+      ]
+    },
+    {
+      "id": "rules.points",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "reachMeters", "kind": "integer", "min": 5, "max": 200, "step": 5, "unit": "m", "default": 30 },
+        { "name": "maxLevel", "kind": "integer", "min": 1, "max": 10, "step": 1, "default": 3 },
+        { "name": "pauseHours", "kind": "integer", "min": 0, "max": 168, "step": 1, "unit": "h", "default": 20 }
+      ]
+    },
+    {
+      "id": "rules.bases",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "requiredHexes", "kind": "integer", "min": 1, "max": 10000, "step": 10, "default": 100 },
+        { "name": "protectionMeters", "kind": "integer", "min": 0, "max": 5000, "step": 50, "unit": "m", "default": 500 },
+        { "name": "moveDays", "kind": "integer", "min": 0, "max": 365, "step": 1, "unit": "d", "default": 7 }
+      ]
+    },
+    {
+      "id": "rules.trade",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "goodsPerHexPerDay", "kind": "number", "min": 0, "max": 100, "step": 0.1, "default": 1 },
+        { "name": "storageLimit", "kind": "integer", "min": 0, "max": 1000000, "step": 100, "default": 5000 },
+        { "name": "speedKmh", "kind": "number", "min": 0.1, "max": 100, "step": 0.1, "unit": "km/h", "default": 1 },
+        { "name": "capacityPerRun", "kind": "integer", "min": 1, "max": 100000, "step": 10, "default": 200 },
+        { "name": "maxCapacity", "kind": "integer", "min": 1, "max": 1000000, "step": 100, "default": 1000 },
+        { "name": "fadeDays", "kind": "integer", "min": 1, "max": 365, "step": 1, "unit": "d", "default": 14 },
+        { "name": "minShipment", "kind": "integer", "min": 1, "max": 100000, "step": 10, "default": 100 },
+        { "name": "senderRewardPercent", "kind": "integer", "min": 0, "max": 500, "step": 5, "unit": "%", "default": 50 },
+        { "name": "runnerSharePercent", "kind": "integer", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 10 },
+        { "name": "endDistanceMeters", "kind": "integer", "min": 10, "max": 1000, "step": 10, "unit": "m", "default": 100 },
+        { "name": "maxRoutes", "kind": "integer", "min": 1, "max": 100, "step": 1, "default": 5 }
+      ]
+    },
+    {
+      "id": "rules.holidays",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "daysPerYear", "kind": "integer", "min": 0, "max": 366, "step": 1, "unit": "d", "default": 30 }
+      ]
+    },
+    {
+      "id": "rules.privacy",
+      "settings": [
+        { "name": "maxZoneMeters", "kind": "integer", "min": 200, "max": 5000, "step": 50, "unit": "m", "default": 1000 }
+      ]
+    },
+    {
+      "id": "rules.score",
+      "settings": [
+        { "name": "perHex", "kind": "integer", "min": 0, "max": 1000, "step": 1, "default": 1 },
+        { "name": "perPoint", "kind": "integer", "min": 0, "max": 100000, "step": 5, "default": 50 },
+        { "name": "perHundredGoods", "kind": "integer", "min": 0, "max": 10000, "step": 1, "default": 1 }
+      ]
+    },
+    {
+      "id": "rules.antiCheat",
+      "isServerOnly": true,
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": true },
+        { "name": "holdAtPoints", "kind": "integer", "min": 1, "max": 1000, "step": 5, "default": 100 },
+        { "name": "runMaxKmh", "kind": "integer", "min": 5, "max": 60, "step": 1, "unit": "km/h", "default": 25 },
+        { "name": "rideMaxKmh", "kind": "integer", "min": 10, "max": 150, "step": 1, "unit": "km/h", "default": 65 },
+        { "name": "jumpKmh", "kind": "integer", "min": 50, "max": 1000, "step": 10, "unit": "km/h", "default": 150 },
+        { "name": "maxGapSeconds", "kind": "integer", "min": 5, "max": 600, "step": 5, "unit": "s", "default": 30 },
+        { "name": "fastPercentToHold", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 20 },
+        { "name": "fastPercentToReject", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 50 },
+        { "name": "unlikelyRunKmh", "kind": "integer", "min": 8, "max": 40, "step": 1, "unit": "km/h", "default": 18 },
+        { "name": "unlikelyRideKmh", "kind": "integer", "min": 15, "max": 100, "step": 1, "unit": "km/h", "default": 35 },
+        { "name": "doubtfulRunKmh", "kind": "integer", "min": 8, "max": 40, "step": 1, "unit": "km/h", "default": 14 },
+        { "name": "minRunningCadence", "kind": "integer", "min": 40, "max": 200, "step": 5, "default": 100 },
+        { "name": "flightMinKm", "kind": "integer", "min": 10, "max": 2000, "step": 10, "unit": "km", "default": 150 },
+        { "name": "flightMaxKmh", "kind": "integer", "min": 300, "max": 3000, "step": 50, "unit": "km/h", "default": 1000 },
+        { "name": "groundMaxKmh", "kind": "integer", "min": 50, "max": 1000, "step": 10, "unit": "km/h", "default": 300 }
+      ]
+    },
+    {
+      "id": "rules.antiCheat.points",
+      "isServerOnly": true,
+      "settings": [
+        { "name": "mockedLocation", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
+        { "name": "fastStretches", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
+        { "name": "missingSteps", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
+        { "name": "unlikelyPace", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
+        { "name": "vehicleAcceleration", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
+        { "name": "tooRegular", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
+        { "name": "clockMismatch", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 40 },
+        { "name": "impossibleTravel", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
+        { "name": "suddenImprovement", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 40 },
+        { "name": "similarTrack", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
+        { "name": "movedTogether", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 0 },
+        { "name": "missingStartCode", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 0 },
+        { "name": "repeatedRejections", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 50 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+name: Android recording
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/android-recording.yml
+      - apps/api/**
+      - apps/client/**
+      - packages/api-contract/**
+      - packages/run-recorder/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-recording-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+      CODENAME_RUN_SERVER_URL: http://10.0.2.2:3002
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: android-emulator
+      - run: rustup target add x86_64-linux-android
+      - name: Build the app for the emulator
+        working-directory: apps/client
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_DEV_STRIP: symbols
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          pnpm tauri android init --ci --skip-targets-install
+          ../../.github/scripts/retry-downloads.sh pnpm tauri android build --ci --debug --apk --target x86_64
+      - name: Start the server
+        env:
+          API_LISTEN_ADDRESS: 127.0.0.1:3002
+          API_BASE_PATH: /
+        run: |
+          cargo build --locked --package codename-run-api
+          nohup target/debug/codename-run-api > "$RUNNER_TEMP/server.log" 2>&1 &
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir "$ANDROID_AVD_HOME"
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name recorder --package "$SYSTEM_IMAGE" --device pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd recorder -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+      - name: Record a run
+        timeout-minutes: 15
+        run: |
+          apk="$(find apps/client/src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk')"
+          node apps/client/e2e/record-run.ts "$apk"
+      - name: Show the server and emulator logs
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP"/*.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-recording
+          path: apps/client/e2e/results/*
+          if-no-files-found: ignore

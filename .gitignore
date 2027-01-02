@@ -17,3 +17,12 @@ android/.gradle/
 data/osm/
 data/geojson/
 *.partial
+
+/target/
+apps/client/src-tauri/gen/
+apps/client/plugins/*/android/.tauri/
+apps/client/e2e/results/
+release-assets/
+*.jks
+*.der
+*.pem
