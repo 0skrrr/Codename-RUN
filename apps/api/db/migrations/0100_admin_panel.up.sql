@@ -46,6 +46,6 @@ CREATE TABLE settings_revisions (
     document jsonb NOT NULL,
     admin_name text NOT NULL,
     note text NOT NULL,
-    restored_revision bigint REFERENCES settings_revisions (revision),
+    restored_revision bigint CHECK (restored_revision >= 0),
     published_at timestamptz NOT NULL DEFAULT now()
 );

@@ -111,10 +111,7 @@ pub async fn publish(
         .bind(Json(new.document.without_defaults(settings, texts)))
         .bind(new.admin_name)
         .bind(new.note)
-        .bind(
-            new.restored_revision
-                .filter(|restored| *restored > BEFORE_THE_FIRST_REVISION),
-        )
+        .bind(new.restored_revision)
         .execute(connection)
         .await?;
     if inserted.rows_affected() == 0 {

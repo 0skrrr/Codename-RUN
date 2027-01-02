@@ -17,12 +17,46 @@ const MESSAGES: [(&str, &str); 2] = [
     ("app.maintenance.isOn", "app.maintenance.text"),
 ];
 
+const NEVER_ABOVE: [(&str, &str); 7] = [
+    ("rules.trade.capacityPerRun", "rules.trade.maxCapacity"),
+    ("rules.trade.minShipment", "rules.trade.storageLimit"),
+    (
+        "rules.antiCheat.fastPercentToHold",
+        "rules.antiCheat.fastPercentToReject",
+    ),
+    (
+        "rules.antiCheat.doubtfulRunKmh",
+        "rules.antiCheat.unlikelyRunKmh",
+    ),
+    (
+        "rules.antiCheat.unlikelyRunKmh",
+        "rules.antiCheat.runMaxKmh",
+    ),
+    (
+        "rules.antiCheat.unlikelyRideKmh",
+        "rules.antiCheat.rideMaxKmh",
+    ),
+    (
+        "rules.antiCheat.groundMaxKmh",
+        "rules.antiCheat.flightMaxKmh",
+    ),
+];
+
 pub fn problems(settings: &LiveSettings) -> Vec<Problem> {
     let mut problems = Vec::new();
     for mode in MODES {
         problems.extend(contrast_problems(settings, mode));
-        problems.extend(trade_size_problem(settings, mode));
+        problems.extend(order_problem(
+            settings,
+            &format!("theme.{mode}.map.trade.minSize"),
+            &format!("theme.{mode}.map.trade.maxSize"),
+        ));
     }
+    problems.extend(
+        NEVER_ABOVE
+            .iter()
+            .filter_map(|(smaller, larger)| order_problem(settings, smaller, larger)),
+    );
     problems.extend(missing_message_problems(settings));
     problems
 }
@@ -51,11 +85,9 @@ fn is_readable(settings: &LiveSettings, text: &str, ground: &str) -> bool {
     }
 }
 
-fn trade_size_problem(settings: &LiveSettings, mode: &str) -> Option<Problem> {
-    let smallest = format!("theme.{mode}.map.trade.minSize");
-    let largest = format!("theme.{mode}.map.trade.maxSize");
-    let is_reversed = settings.value(&smallest).as_f64() > settings.value(&largest).as_f64();
-    is_reversed.then(|| Problem::between(smallest, largest, ProblemCode::MinimumAboveMaximum))
+fn order_problem(settings: &LiveSettings, smaller: &str, larger: &str) -> Option<Problem> {
+    let is_reversed = settings.value(smaller).as_f64() > settings.value(larger).as_f64();
+    is_reversed.then(|| Problem::between(smaller, larger, ProblemCode::MinimumAboveMaximum))
 }
 
 fn missing_message_problems(settings: &LiveSettings) -> Vec<Problem> {
@@ -75,4 +107,20 @@ fn has_every_language(texts: &Value) -> bool {
             .as_str()
             .is_some_and(|text| !text.trim().is_empty())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Catalog, SettingsDocument};
+
+    #[test]
+    fn compares_only_numbers_that_exist() {
+        let settings =
+            LiveSettings::new(&Catalog::built_in().unwrap(), &SettingsDocument::default());
+
+        for key in NEVER_ABOVE.iter().flat_map(|(one, other)| [one, other]) {
+            assert!(settings.value(key).is_number(), "{key}");
+        }
+    }
 }
