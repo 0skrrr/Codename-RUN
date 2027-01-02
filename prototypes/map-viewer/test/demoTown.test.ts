@@ -58,4 +58,11 @@ describe("buildDemoTown", () => {
       assert.ok(shipment.departedAtMs < options.nowMs && shipment.arrivesAtMs > options.nowMs);
     }
   });
+
+  it("gives a strategic point to whoever holds its hex", () => {
+    const owners = new Set(town.territory.owners.map(({ owner }) => owner.playerId));
+
+    assert.ok(town.places.strategicPoints.length > 0);
+    for (const { owner } of town.places.strategicPoints) assert.ok(owner === null || owners.has(owner.playerId));
+  });
 });

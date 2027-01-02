@@ -214,6 +214,9 @@ importers:
 
   prototypes/map-viewer:
     dependencies:
+      '@fontsource-variable/lexend':
+        specifier: 5.3.1
+        version: 5.3.1
       h3-js:
         specifier: 4.5.0
         version: 4.5.0

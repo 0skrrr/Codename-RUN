@@ -1,9 +1,9 @@
 import looksCatalog from "../../../../packages/live-settings/catalog/looks.json" with { type: "json" };
 import rulesCatalog from "../../../../packages/live-settings/catalog/rules.json" with { type: "json" };
 import themeCatalog from "../../../../packages/live-settings/catalog/theme.json" with { type: "json" };
+import type { ModeTheme, ThemeMode } from "../../../../apps/client/src/shared/theme/types.ts";
 
-export const THEME_MODES = ["light", "dark"] as const;
-export type ThemeMode = (typeof THEME_MODES)[number];
+export const THEME_MODES: readonly ThemeMode[] = ["light", "dark"];
 export type SettingValue = string | number | boolean | readonly string[];
 export type SettingValues = Readonly<Record<string, SettingValue>>;
 
@@ -46,15 +46,20 @@ export function lookValues(lookId: string): SettingValues {
   return { ...defaultThemeValues(), ...(look?.settings as SettingValues | undefined) };
 }
 
-export function themeFor<Theme>(values: SettingValues, mode: ThemeMode): Theme {
-  return nested(values, `theme.${mode}.`) as Theme;
+export function themeFor(values: SettingValues, mode: ThemeMode): ModeTheme {
+  return nested(values, `theme.${mode}.`) as ModeTheme;
+}
+
+export function ruleSetting(key: string): CatalogSetting {
+  const group = rulesCatalog.groups.find(({ id }) => key.startsWith(`${id}.`) && !key.slice(id.length + 1).includes("."));
+  const setting = (group?.settings as readonly CatalogSetting[] | undefined)?.find(({ name }) => `${group?.id}.${name}` === key);
+  if (!setting) throw new Error(`No ${key} in the rules catalog`);
+  return setting;
 }
 
 export function ruleNumber(key: string): number {
-  const value = rulesCatalog.groups
-    .flatMap((group) => group.settings.map((setting) => ({ key: `${group.id}.${setting.name}`, value: setting.default })))
-    .find((candidate) => candidate.key === key)?.value;
-  if (typeof value !== "number") throw new Error(`No number ${key} in the rules catalog`);
+  const value = ruleSetting(key).default;
+  if (typeof value !== "number") throw new Error(`${key} is not a number`);
   return value;
 }
 

@@ -2,15 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { defaultThemeValues, LOOK_IDS, lookValues, ruleNumber, themeFor, THEME_MODES } from "../src/app/catalog.ts";
 
-interface MapTheme {
-  ui: { background: string };
-  map: { ground: { water: string }; rivals: { colors: string[] }; trade: { minSize: number; maxSize: number } };
-}
-
 describe("app catalog", () => {
   it("builds a complete theme for both modes from the app's own settings", () => {
     for (const mode of THEME_MODES) {
-      const theme = themeFor<MapTheme>(defaultThemeValues(), mode);
+      const theme = themeFor(defaultThemeValues(), mode);
 
       assert.match(theme.map.ground.water, /^#[0-9a-f]{6}$/);
       assert.ok(theme.map.rivals.colors.length >= 3);

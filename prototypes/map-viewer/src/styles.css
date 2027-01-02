@@ -433,3 +433,7 @@ body {
     max-height: 45%;
   }
 }
+
+.lab a {
+  color: inherit;
+}

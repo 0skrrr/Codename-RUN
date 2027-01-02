@@ -1,10 +1,27 @@
 import { latLngToCell } from "h3-js";
+import type {
+  OwnedHex,
+  OwnerTerritory,
+  Places,
+  PublicPlayer,
+  RouteHex,
+  Shipment,
+  Territory,
+  Trade,
+  TradeRoute,
+} from "../../../../apps/client/src/shared/api/types.ts";
 import { cumulativeDistances, distanceMeters, type LngLat } from "../lab/geo.ts";
 import { pathCells } from "../lab/hexes.ts";
 import { pickIndex, seededRandom, type Random } from "../lab/random.ts";
 import { pickStartVertex, shortestPath, type RoadGraph } from "../lab/roadGraph.ts";
 import { captureTerritory, type CaptureRules, type FinishedDemoRun, type OwnedHexState } from "./capture.ts";
-import type { DemoTown, OwnerTerritory, Places, PublicPlayer, RouteHex, Trade, TradeRoute } from "./townData.ts";
+import { strategicPoints } from "./strategicPoints.ts";
+
+export interface DemoTown {
+  territory: Territory;
+  places: Places;
+  trade: Trade;
+}
 
 export interface TradeRules {
   capacityPerRun: number;
@@ -45,7 +62,7 @@ export function buildDemoTown(graph: RoadGraph, options: DemoTownOptions): DemoT
     const home = graph.positions[homes[index] ?? -1];
     return home ? [{ owner, hex: hexAt(home, options.rules.resolution) }] : [];
   });
-  const places: Places = { bases, strategicPoints: [] };
+  const places: Places = { bases, strategicPoints: strategicPoints(owned, players, options.rules.resolution) };
   const myHexes = territory.owners.find(({ owner }) => owner.isMe)?.hexes.length ?? 0;
   return { territory, places, trade: demoTrade(graph, homes, players, myHexes, options, random) };
 }
@@ -95,7 +112,7 @@ function nearestVertex(graph: RoadGraph, target: LngLat): number {
 }
 
 function groupByOwner(owned: ReadonlyMap<string, OwnedHexState>, players: readonly PublicPlayer[]): OwnerTerritory[] {
-  const territories = players.map((owner): OwnerTerritory => ({ owner, hexes: [] }));
+  const territories = players.map((owner) => ({ owner, hexes: [] as OwnedHex[] }));
   for (const [hex, { ownerNumber, strengthPercent }] of owned) {
     territories[ownerNumber - 1]?.hexes.push([hex, strengthPercent]);
   }
@@ -144,7 +161,7 @@ function demoRoute(path: readonly LngLat[], owner: PublicPlayer, rules: CaptureR
   };
 }
 
-function demoShipment(route: TradeRoute, { nowMs, rules }: DemoTownOptions): Trade["shipments"][number] {
+function demoShipment(route: TradeRoute, { nowMs, rules }: DemoTownOptions): Shipment {
   const travelMs = (route.lengthMeters / METERS_PER_KILOMETER / rules.speedKmh) * MS_PER_HOUR;
   return {
     shipmentId: `demo-shipment-${route.routeId}`,
