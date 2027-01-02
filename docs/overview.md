@@ -27,6 +27,7 @@ The full brainstorm, references and competitor screenshots live in the team FigJ
 | Feature | Doc |
 |---|---|
 | Recording runs | [features/runs.md](features/runs.md) |
+| Garmin watch app | [features/garmin-watch.md](features/garmin-watch.md) |
 | Map and hex grid | [features/map.md](features/map.md) |
 | Capturing territory | [features/territory.md](features/territory.md) |
 | Strategic points | [features/strategic-points.md](features/strategic-points.md) |
