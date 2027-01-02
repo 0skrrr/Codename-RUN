@@ -1,0 +1,33 @@
+{
+  "name": "Trade routes",
+  "description": "Traders and runners for four weeks with small bases, so trade starts early. For judging the economy.",
+  "days": 28,
+  "strategicPoints": 14,
+  "errandsPerPlayerPerDay": 5,
+  "errands": {
+    "sendGoods": 40,
+    "placeBase": 25,
+    "lookAtTrade": 15
+  },
+  "settings": {
+    "rules.bases.requiredHexes": 30
+  },
+  "population": [
+    {
+      "persona": "trader",
+      "count": 16
+    },
+    {
+      "persona": "regular",
+      "count": 6
+    },
+    {
+      "persona": "cyclist",
+      "count": 4
+    },
+    {
+      "persona": "pointHunter",
+      "count": 4
+    }
+  ]
+}
