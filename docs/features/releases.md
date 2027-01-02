@@ -82,7 +82,7 @@ git clone --depth 1 --branch claude/project-thread-g0ec2c https://github.com/0sk
 - It never shows a key or password, and does not store the Garmin login on the Mac.
 - It is safe to run again, for example to add Garmin later. It reuses the keys in the folder, and stops if GitHub already has a key that the folder lacks.
 - It needs a GitHub account that can manage the repository's secrets. If `gh` or the Tauri command line tool is missing, it downloads the official build and checks its SHA-256.
-- `release-keys.yml` tests it on a Mac with a stand-in for GitHub.
+- `release-keys.yml` tests it on a Mac with a stand-in for GitHub. It also checks that the keys saved on GitHub are complete and fit together, without showing them (`scripts/check-release-keys.sh`).
 
 ### Garmin
 Building needs the watch files, which Garmin only gives to signed-in developers. The build uses [connect-iq-sdk-manager-cli](https://github.com/lindell/connect-iq-sdk-manager-cli), an open source tool that is not made by Garmin, pinned to one version. It receives the Garmin password, so use a separate Garmin account. `GARMIN_AGREEMENT_HASH` confirms that you accept Garmin's licence. If Garmin changes the licence, the build stops: read the new one, get its value with `connect-iq-sdk-manager-cli agreement view`, and update it in `scripts/create-release-keys.sh` and in GitHub.
