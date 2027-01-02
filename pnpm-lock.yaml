@@ -175,9 +175,18 @@ importers:
 
   apps/client:
     dependencies:
+      '@fontsource-variable/lexend':
+        specifier: 5.3.1
+        version: 5.3.1
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0
+      h3-js:
+        specifier: 4.5.0
+        version: 4.5.0
+      maplibre-gl:
+        specifier: 6.17.0
+        version: 6.17.0
     devDependencies:
       '@tauri-apps/cli':
         specifier: 2.13.1
@@ -195,6 +204,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
 
+  packages/release: {}
+
   prototypes/map-viewer:
     dependencies:
       h3-js:
@@ -209,6 +220,9 @@ importers:
         version: 8.3.6(@types/node@24.19.2)
 
 packages:
+
+  '@fontsource-variable/lexend@5.3.1':
+    resolution: {integrity: sha512-kBjVMJ9fHCEq4eItFfuujkrSMOeW/tfCWcbKtjtTG9W1QsVV12r6vRPHmhebJXAPfrJeviZL1AuaZHwoDk09BQ==}
 
   '@mapbox/jsonlint-lines-primitives@2.0.3':
     resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
@@ -778,6 +792,8 @@ packages:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
 
 snapshots:
+
+  '@fontsource-variable/lexend@5.3.1': {}
 
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
