@@ -907,5 +907,6 @@
   "zone.save": "Save zone",
   "zone.size": "Size:",
   "zone.text": "Nothing you run inside this zone shows on the map, so nobody can tell where you live.",
-  "zone.title": "Private zone"
+  "zone.title": "Private zone",
+  "common.tryAgain": "Try again"
 }

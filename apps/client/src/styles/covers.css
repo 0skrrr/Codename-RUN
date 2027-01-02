@@ -83,3 +83,9 @@ dialog::backdrop {
     align-content: center;
   }
 }
+
+.start-problem {
+  max-width: 26rem;
+  margin: 30dvh auto 0;
+  padding: 1.25rem;
+}

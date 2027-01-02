@@ -907,5 +907,6 @@
   "zone.save": "Uložit zónu",
   "zone.size": "Velikost:",
   "zone.text": "Co v této zóně uběhneš, se na mapě neukáže, takže nikdo nepozná, kde bydlíš.",
-  "zone.title": "Soukromá zóna"
+  "zone.title": "Soukromá zóna",
+  "common.tryAgain": "Zkusit znovu"
 }
