@@ -5,7 +5,7 @@ use axum::{Router, middleware, routing::get};
 use codename_run_api_contract::COMPATIBILITY_PATH;
 use features::{
     compatibility::{MinimumVersions, check_compatibility},
-    players, runs,
+    players, runs, watch_runs,
 };
 use shared::security_headers::add_security_headers;
 pub use shared::{base_path::BasePath, database::Database};
@@ -24,7 +24,8 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
         .route(COMPATIBILITY_PATH, get(check_compatibility))
         .with_state(minimum_versions)
         .merge(players::routes(database.clone()))
-        .merge(runs::routes(database));
+        .merge(runs::routes(database.clone()))
+        .merge(watch_runs::routes(database));
     Ok(base_path
         .mount(routes)
         .layer(middleware::map_response(add_security_headers)))

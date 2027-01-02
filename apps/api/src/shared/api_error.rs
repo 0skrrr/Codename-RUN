@@ -33,6 +33,7 @@ impl ApiError {
             | ErrorCode::HexNotFound
             | ErrorCode::RouteNotFound => StatusCode::NOT_FOUND,
             ErrorCode::RunConflict
+            | ErrorCode::RunPartsMissing
             | ErrorCode::NameTaken
             | ErrorCode::AccountExists
             | ErrorCode::AccountNeeded

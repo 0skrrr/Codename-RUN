@@ -7,6 +7,7 @@ mod results;
 mod runs;
 mod territory;
 mod trade;
+mod watch_runs;
 mod watches;
 
 pub use accounts::*;
@@ -22,6 +23,7 @@ pub use runs::{
 };
 pub use territory::*;
 pub use trade::*;
+pub use watch_runs::*;
 pub use watches::*;
 
 use semver::Version;

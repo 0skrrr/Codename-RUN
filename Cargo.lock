@@ -587,6 +587,7 @@ name = "codename-run-api"
 version = "0.0.1"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "codename-run-api-contract",
  "getrandom 0.4.4",
  "semver",

@@ -1,5 +1,6 @@
 mod handlers;
 mod storage;
+pub use storage::NewRun;
 
 use crate::shared::database::Database;
 use axum::{
@@ -22,4 +23,14 @@ pub fn routes(database: Database) -> Router {
         .layer(GlobalConcurrencyLimitLayer::new(MAX_RECORDINGS_IN_MEMORY))
         .route(RUNS_PATH, get(handlers::list_runs))
         .with_state(database)
+}
+
+pub async fn store_and_score(
+    database: &Database,
+    player_id: codename_run_api_contract::PlayerId,
+    run_id: codename_run_api_contract::RunId,
+    new_run: NewRun,
+) -> Result<(), crate::shared::api_error::ApiError> {
+    storage::save(database.pool().await?, player_id, run_id, &new_run).await?;
+    Ok(())
 }
