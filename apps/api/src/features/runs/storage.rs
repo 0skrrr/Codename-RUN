@@ -31,12 +31,12 @@ const INSERT_RUN: &str = "
 ";
 const EXPECT_RESULT: &str = "INSERT INTO run_results (player_id, run_id) VALUES ($1, $2)";
 const LIST_RUNS: &str = "
-    SELECT run_id, platform, app_version, started_at_ms, finished_at_ms, point_count,
+    SELECT runs.run_id, platform, app_version, started_at_ms, finished_at_ms, point_count,
         (extract(epoch FROM uploaded_at) * 1000)::bigint AS uploaded_at_ms, run_results.*
     FROM runs JOIN run_results USING (player_id, run_id)
     WHERE player_id = $1
-        AND ($2::bigint IS NULL OR (started_at_ms, run_id) < ($2, $3))
-    ORDER BY started_at_ms DESC, run_id DESC
+        AND ($2::bigint IS NULL OR (runs.started_at_ms, runs.run_id) < ($2, $3))
+    ORDER BY runs.started_at_ms DESC, runs.run_id DESC
     LIMIT $4
 ";
 const DELETE_RUN: &str = "DELETE FROM runs WHERE player_id = $1 AND run_id = $2";

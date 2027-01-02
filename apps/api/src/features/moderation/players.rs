@@ -39,7 +39,7 @@ const READ_RUNS: &str = "
     SELECT runs.started_at_ms, runs.finished_at_ms, run_results.*
     FROM runs JOIN run_results USING (player_id, run_id)
     WHERE player_id = $1
-    ORDER BY runs.started_at_ms DESC, run_id DESC
+    ORDER BY runs.started_at_ms DESC, runs.run_id DESC
     LIMIT $2
 ";
 const SUSPEND: &str =
