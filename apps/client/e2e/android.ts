@@ -4,13 +4,21 @@ import { setTimeout as sleep } from "node:timers/promises";
 export const APP_ID = "cz.codenamerun.client";
 const DEVTOOLS_PORT = 9333;
 const ANSWER_TIMEOUT_MS = 15_000;
+const COMMAND_TIMEOUT_MS = 120_000;
 
 export function adb(...args: string[]): string {
-  return execFileSync("adb", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
+  return execFileSync("adb", args, {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: COMMAND_TIMEOUT_MS,
+  }).trim();
 }
 
 export function screenshot(): Buffer {
-  return execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("adb", ["exec-out", "screencap", "-p"], {
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: COMMAND_TIMEOUT_MS,
+  });
 }
 
 export function processId(name: string): string | null {
