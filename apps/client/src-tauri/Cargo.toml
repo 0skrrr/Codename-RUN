@@ -21,7 +21,7 @@ tauri = { version = "2.13", features = [] }
 ureq = { version = "3.6", features = ["json"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-tauri-plugin-opener = "2.7"
+tauri-plugin-app-installer = { path = "../plugins/app-installer" }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 tauri-plugin-updater = "2.14"
@@ -29,6 +29,7 @@ tauri-plugin-updater = "2.14"
 [dev-dependencies]
 axum = "0.8.9"
 codename-run-api = { path = "../../api" }
+tempfile = "3.23"
 tokio = { version = "1.55", features = ["macros", "net", "rt-multi-thread"] }
 
 [lints]

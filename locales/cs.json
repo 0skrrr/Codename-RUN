@@ -146,6 +146,11 @@
   "client.update.available": "Je k dispozici verze {version}.",
   "client.update.install": "Aktualizovat",
   "client.update.installing": "Stahuji aktualizaci…",
+  "client.update.downloading": "Stahuji aktualizaci… {percent}",
+  "client.update.downloadFailed": "Stahování se přerušilo. Zkontroluj připojení a zkus to znovu.",
+  "client.update.confirm": "Potvrď aktualizaci v okně, které se otevřelo. Pokud ji zastaví automatické blokování od Samsungu, vypni ho v nastavení zabezpečení telefonu a zkus to znovu.",
+  "client.update.checkAgain": "Zkontrolovat znovu",
+  "client.update.afterRun": "Nejdřív dokonči běh, pak aktualizuj.",
   "client.update.unreachable": "Aktualizace se nepodařilo zkontrolovat.",
   "client.update.notConfigured": "Tohle testovací sestavení se neumí samo aktualizovat.",
   "client.update.installFailed": "Aktualizaci se nepodařilo nainstalovat. Zkus to znovu."

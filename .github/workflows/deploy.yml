@@ -2,7 +2,7 @@ name: Deploy server
 
 on:
   push:
-    branches: [main, claude/project-thread-g0ec2c]
+    branches: [main]
     paths:
       - .github/workflows/deploy.yml
       - apps/api/**
