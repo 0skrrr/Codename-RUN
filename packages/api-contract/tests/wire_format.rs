@@ -40,13 +40,8 @@ fn query_rejects_unknown_fields() {
 
 #[test]
 fn platforms_use_the_names_the_release_files_use() {
-    let names = [
-        Platform::Android,
-        Platform::Macos,
-        Platform::Windows,
-        Platform::Linux,
-    ]
-    .map(|platform| serde_json::to_value(platform).unwrap());
+    let names = Platform::ALL.map(|platform| serde_json::to_value(platform).unwrap());
 
-    assert_eq!(names, ["android", "macos", "windows", "linux"]);
+    assert_eq!(names, ["android", "macos", "windows", "linux", "garmin"]);
+    assert_eq!(names, Platform::ALL.map(Platform::name));
 }
