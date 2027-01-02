@@ -22,8 +22,10 @@ pub fn judge_recording(run: &FinishedRun, track: &Track, rules: &GameRules) -> S
     let activity = run.activity.unwrap_or_default();
     let is_run = activity == Activity::Run;
     let lacks_steps = is_run && cadence.is_some_and(|cadence| cadence < limits.min_running_cadence);
-    let is_unproven_and_fast =
-        is_run && cadence.is_none() && track.average_kmh() >= limits.doubtful_run_kmh;
+    let accelerations = vehicle_signal(track);
+    let is_too_fast_without_steps =
+        track.average_kmh() >= limits.doubtful_run_kmh || accelerations.is_some();
+    let is_unproven_and_fast = is_run && cadence.is_none() && is_too_fast_without_steps;
     let points = &limits.points;
     let found = [
         mocked_percent(run)
@@ -35,7 +37,7 @@ pub fn judge_recording(run: &FinishedRun, track: &Track, rules: &GameRules) -> S
             .map(|value| (SignalCode::MissingSteps, points.missing_steps, value)),
         unlikely_kmh(activity, cadence, track, limits)
             .map(|value| (SignalCode::UnlikelyPace, points.unlikely_pace, value)),
-        vehicle_signal(track).map(|value| {
+        accelerations.map(|value| {
             (
                 SignalCode::VehicleAcceleration,
                 points.vehicle_acceleration,

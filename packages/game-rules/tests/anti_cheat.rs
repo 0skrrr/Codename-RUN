@@ -166,6 +166,23 @@ fn repeated_hard_acceleration_looks_like_a_vehicle() {
 }
 
 #[test]
+fn a_bus_without_step_data_is_no_proven_run() {
+    let rules = rules();
+    let mut bus = straight(4000.0).at_kmh(13.0).with_cadence(None).finished();
+    let is_doubtful = |run: &FinishedRun| {
+        judge_recording(run, &Track::read(run, &rules), &rules).is_activity_doubtful
+    };
+    assert!(!is_doubtful(&bus));
+
+    for (second, point) in bus.segments[0].points.iter_mut().enumerate() {
+        let is_moving = second % 60 >= 20;
+        point.speed_meters_per_second = Some(if is_moving { 11.0 } else { 0.0 });
+    }
+
+    assert!(is_doubtful(&bus));
+}
+
+#[test]
 fn a_phone_clock_far_from_gps_time_is_a_signal() {
     let mut run = straight(2000.0).finished();
     for point in &mut run.segments[0].points {

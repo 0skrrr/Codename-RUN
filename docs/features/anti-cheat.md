@@ -11,7 +11,7 @@ Cheating can't be fully stopped. The goal is to make it more work than running, 
 3. **Signals add points.** At 100 points the run is held. Nothing changes on the map until an admin decides.
 4. Otherwise it counts.
 
-A run with too few steps, or a run over 14 km/h without step data, is not accused of anything. It counts like a ride.
+A run with too few steps, or a run without step data that is over 14 km/h or accelerates like a car, is not accused of anything. It counts like a ride.
 
 ### Hard rules
 | Reason | When |
