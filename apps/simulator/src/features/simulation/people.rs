@@ -43,7 +43,7 @@ fn player(
     let mut dice = Dice::new(scenario.seed, ("player", index));
     Player {
         index,
-        persona_name: persona_name.chars().take(14).collect(),
+        persona_name: persona_name.to_owned(),
         persona: persona.clone(),
         joins_on_day: 0,
         leaves_on_day: None,

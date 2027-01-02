@@ -10,6 +10,7 @@ use codename_run_api_contract::{
 };
 use reqwest::Method;
 
+const MAX_KIND_LENGTH: usize = 14;
 const HOLIDAY_DAYS: [f64; 2] = [2.0, 10.0];
 
 fn new_password(player: &mut Player) -> Secret {
@@ -20,7 +21,8 @@ pub async fn create_account(today: Today<'_>, player: &mut Player) {
     if player.name.is_some() {
         return;
     }
-    let name = format!("{} {}", player.persona_name, player.index + 1);
+    let kind: String = player.persona_name.chars().take(MAX_KIND_LENGTH).collect();
+    let name = format!("{kind} {}", player.index + 1);
     let password = new_password(player);
     let wanted = Credentials {
         name: name.clone(),
