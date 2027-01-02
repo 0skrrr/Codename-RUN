@@ -1,6 +1,7 @@
 use crate::{
+    clock::clock_difference_ms,
     geo::MS_PER_SECOND,
-    movement::{cadence_while_moving, is_machine_made, speed_variation, vehicle_accelerations},
+    movement::{cadence_while_moving, even_speed_percent, is_machine_made, vehicle_accelerations},
     settings::{AntiCheatRules, GameRules},
     track::Track,
 };
@@ -8,7 +9,6 @@ use codename_run_api_contract::{Activity, FinishedRun, Signal, SignalCode, Track
 
 const MIN_PACE_METERS: f64 = 3000.0;
 const MIN_VEHICLE_ACCELERATIONS: usize = 3;
-const MAX_CLOCK_DIFFERENCE_MS: i64 = 120 * MS_PER_SECOND;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Suspicion {
@@ -22,8 +22,10 @@ pub fn judge_recording(run: &FinishedRun, track: &Track, rules: &GameRules) -> S
     let activity = run.activity.unwrap_or_default();
     let is_run = activity == Activity::Run;
     let lacks_steps = is_run && cadence.is_some_and(|cadence| cadence < limits.min_running_cadence);
-    let is_unproven_and_fast =
-        is_run && cadence.is_none() && track.average_kmh() >= limits.doubtful_run_kmh;
+    let accelerations = vehicle_signal(track);
+    let is_too_fast_without_steps =
+        track.average_kmh() >= limits.doubtful_run_kmh || accelerations.is_some();
+    let is_unproven_and_fast = is_run && cadence.is_none() && is_too_fast_without_steps;
     let points = &limits.points;
     let found = [
         mocked_percent(run)
@@ -35,18 +37,20 @@ pub fn judge_recording(run: &FinishedRun, track: &Track, rules: &GameRules) -> S
             .map(|value| (SignalCode::MissingSteps, points.missing_steps, value)),
         unlikely_kmh(activity, cadence, track, limits)
             .map(|value| (SignalCode::UnlikelyPace, points.unlikely_pace, value)),
-        vehicle_signal(track).map(|value| {
+        accelerations.map(|value| {
             (
                 SignalCode::VehicleAcceleration,
                 points.vehicle_acceleration,
                 value,
             )
         }),
-        speed_variation(track)
-            .filter(|variation| is_machine_made(*variation))
+        even_speed_percent(track)
+            .filter(|percent| is_machine_made(*percent))
             .map(|value| (SignalCode::TooRegular, points.too_regular, value)),
-        clock_difference_seconds(run)
-            .map(|value| (SignalCode::ClockMismatch, points.clock_mismatch, value)),
+        clock_difference_ms(run).map(|difference| {
+            let seconds = (difference.abs() / MS_PER_SECOND) as f64;
+            (SignalCode::ClockMismatch, points.clock_mismatch, seconds)
+        }),
     ];
     let signals = found
         .into_iter()
@@ -100,15 +104,4 @@ fn unlikely_kmh(
 fn vehicle_signal(track: &Track) -> Option<f64> {
     let accelerations = vehicle_accelerations(track);
     (accelerations >= MIN_VEHICLE_ACCELERATIONS).then_some(accelerations as f64)
-}
-
-fn clock_difference_seconds(run: &FinishedRun) -> Option<f64> {
-    let mut differences: Vec<i64> = points_of(run)
-        .filter_map(|point| Some((point.recorded_at_ms - point.gps_time_ms?).saturating_abs()))
-        .collect();
-    differences.sort_unstable();
-    differences
-        .get(differences.len() / 2)
-        .filter(|difference| **difference > MAX_CLOCK_DIFFERENCE_MS)
-        .map(|difference| (*difference / MS_PER_SECOND) as f64)
 }

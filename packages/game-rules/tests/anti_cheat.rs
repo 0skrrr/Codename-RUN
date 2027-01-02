@@ -5,7 +5,7 @@ mod support;
 use codename_run_api_contract::{FinishedRun, SignalCode};
 use codename_run_game_rules::{
     GameRules, RULES_SECTION, TimedPath, Track, Travel, is_possible_travel, is_same_recording,
-    judge_recording, total_points,
+    judge_recording, on_gps_time, total_points,
 };
 use codename_run_live_settings::{Catalog, LiveSettings, SettingsDocument};
 use h3o::LatLng;
@@ -146,9 +146,12 @@ fn a_single_stray_point_is_dropped_and_a_lasting_jump_splits_the_track() {
 
 #[test]
 fn a_computer_drawn_track_is_too_regular() {
-    let drawn = straight(5000.0).without_jitter().finished();
+    for drawn in [straight(5000.0), Recording::square(400.0)] {
+        let drawn = drawn.without_jitter().finished();
 
-    assert_eq!(signals(&drawn), [SignalCode::TooRegular]);
+        assert_eq!(signals(&drawn), [SignalCode::TooRegular]);
+        assert!(is_held(&drawn));
+    }
 }
 
 #[test]
@@ -163,6 +166,23 @@ fn repeated_hard_acceleration_looks_like_a_vehicle() {
 }
 
 #[test]
+fn a_bus_without_step_data_is_no_proven_run() {
+    let rules = rules();
+    let mut bus = straight(4000.0).at_kmh(13.0).with_cadence(None).finished();
+    let is_doubtful = |run: &FinishedRun| {
+        judge_recording(run, &Track::read(run, &rules), &rules).is_activity_doubtful
+    };
+    assert!(!is_doubtful(&bus));
+
+    for (second, point) in bus.segments[0].points.iter_mut().enumerate() {
+        let is_moving = second % 60 >= 20;
+        point.speed_meters_per_second = Some(if is_moving { 11.0 } else { 0.0 });
+    }
+
+    assert!(is_doubtful(&bus));
+}
+
+#[test]
 fn a_phone_clock_far_from_gps_time_is_a_signal() {
     let mut run = straight(2000.0).finished();
     for point in &mut run.segments[0].points {
@@ -170,6 +190,9 @@ fn a_phone_clock_far_from_gps_time_is_a_signal() {
     }
 
     assert_eq!(signals(&run), [SignalCode::ClockMismatch]);
+    let corrected = on_gps_time(run.clone());
+    assert_eq!(corrected.started_at_ms, run.started_at_ms - HOUR_MS);
+    assert!(signals(&corrected).is_empty());
 }
 
 #[test]
@@ -199,7 +222,7 @@ fn travel_between_runs_must_be_possible() {
     };
 
     assert!(is_possible(ZLIN, BRNO, 1.0));
-    assert!(!is_possible(ZLIN, BRNO, 0.1));
+    assert!(!is_possible(ZLIN, BRNO, 0.3));
     assert!(!is_possible(ZLIN, DELHI, 1.0));
     assert!(is_possible(ZLIN, DELHI, 24.0));
 }

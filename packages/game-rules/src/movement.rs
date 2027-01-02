@@ -5,14 +5,15 @@ use crate::{
 
 const MOVING_KMH: f64 = 2.0;
 const MIN_LEGS_FOR_REGULARITY: usize = 120;
-const MAX_MACHINE_VARIATION: f64 = 0.01;
+const EVEN_SPEED_TOLERANCE: f64 = 0.03;
+const MACHINE_MADE_PERCENT: f64 = 80.0;
 const ACCELERATION_WINDOW_MS: i64 = 10 * MS_PER_SECOND;
 const VEHICLE_SPEED_GAIN_KMH: f64 = 30.0;
 const CADENCE_MOVING_KMH: f64 = 7.0;
 const CADENCE_WINDOW_MS: i64 = 60 * MS_PER_SECOND;
 
-pub fn speed_variation(track: &Track) -> Option<f64> {
-    let speeds: Vec<f64> = track
+pub fn even_speed_percent(track: &Track) -> Option<f64> {
+    let mut speeds: Vec<f64> = track
         .stretches
         .iter()
         .flat_map(|stretch| stretch.windows(2))
@@ -25,18 +26,17 @@ pub fn speed_variation(track: &Track) -> Option<f64> {
     if speeds.len() < MIN_LEGS_FOR_REGULARITY {
         return None;
     }
-    let count = speeds.len() as f64;
-    let mean = speeds.iter().sum::<f64>() / count;
-    let variance = speeds
+    speeds.sort_by(f64::total_cmp);
+    let median = speeds[speeds.len() / 2];
+    let even = speeds
         .iter()
-        .map(|speed| (speed - mean).powi(2))
-        .sum::<f64>()
-        / count;
-    Some(variance.sqrt() / mean)
+        .filter(|speed| (*speed - median).abs() <= median * EVEN_SPEED_TOLERANCE)
+        .count();
+    Some(even as f64 / speeds.len() as f64 * 100.0)
 }
 
-pub fn is_machine_made(variation: f64) -> bool {
-    variation < MAX_MACHINE_VARIATION
+pub fn is_machine_made(even_percent: f64) -> bool {
+    even_percent >= MACHINE_MADE_PERCENT
 }
 
 pub fn vehicle_accelerations(track: &Track) -> usize {

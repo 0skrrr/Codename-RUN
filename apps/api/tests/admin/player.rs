@@ -11,7 +11,7 @@ use uuid::Uuid;
 const CLIENT: &str = "android/0.1.0";
 const RUN_MINUTES: i64 = 20;
 const SECONDS_BETWEEN_POINTS: i64 = 5;
-const DEGREES_BETWEEN_POINTS: f64 = 0.000_125;
+const SLOW_AND_FAST_DEGREES: [f64; 2] = [0.000_11, 0.000_14];
 
 pub struct Player {
     pub id: String,
@@ -68,11 +68,14 @@ fn finished_run() -> Value {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
     let finished_at_ms = i64::try_from(now.as_millis()).unwrap();
     let started_at_ms = finished_at_ms - RUN_MINUTES * 60_000;
+    let mut latitude = 49.22;
     let points: Vec<Value> = (0..RUN_MINUTES * 60 / SECONDS_BETWEEN_POINTS)
-        .map(|index| {
+        .zip(SLOW_AND_FAST_DEGREES.into_iter().cycle())
+        .map(|(index, degrees)| {
+            latitude += degrees;
             json!({
                 "recordedAtMs": started_at_ms + index * SECONDS_BETWEEN_POINTS * 1000,
-                "latitude": 49.22 + DEGREES_BETWEEN_POINTS * f64::from(i32::try_from(index).unwrap()),
+                "latitude": latitude,
                 "longitude": 17.66,
                 "accuracyMeters": 5.0,
                 "isMock": false

@@ -78,19 +78,41 @@ async fn a_track_counts_once_for_everyone(pool: PgPool) {
     let run = square(30.0);
     let mut moved_in_time = run.clone();
     moved_in_time.started_at_ms = hours_ago(3.0);
-    let with_new_noise = run.clone().starting_at(hours_ago(3.0));
+    let with_new_noise = run.clone().starting_at(hours_ago(5.0));
 
     assert_eq!(first.run(run.clone()).await.status, RunStatus::Counted);
 
     assert_eq!(
-        reason(&second.run(moved_in_time).await),
+        reason(&first.run(moved_in_time.clone()).await),
         rejected(RunReason::DuplicateTrack)
     );
-    assert_eq!(
-        reason(&first.run(run).await),
-        rejected(RunReason::DuplicateTrack)
-    );
+    assert_eq!(reason(&second.run(run).await), HELD);
+    assert_eq!(reason(&game.player().await.run(moved_in_time).await), HELD);
     assert_eq!(reason(&second.run(with_new_noise).await), HELD);
+}
+
+#[sqlx::test(migrations = false)]
+async fn a_changed_phone_clock_does_not_make_a_new_day(pool: PgPool) {
+    let game = Game::new(pool);
+    let player = game.player().await;
+    player.run(square(5.0)).await;
+    let mut again = square(2.0).at_kmh(11.0);
+    let gps_started_at_ms = again.started_at_ms;
+    again.started_at_ms -= 24 * support::HOUR_MS;
+    let mut run = again.json();
+    for (second, point) in run["segments"][0]["points"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        point["gpsTimeMs"] = json!(gps_started_at_ms + second as i64 * 1000);
+    }
+
+    let result = player.upload(&run).await;
+
+    assert_eq!(result.status, RunStatus::Counted);
+    assert_eq!(result.strengthened_hexes, 0);
 }
 
 #[sqlx::test(migrations = false)]

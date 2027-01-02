@@ -113,7 +113,7 @@
         { "name": "minRunningCadence", "kind": "integer", "min": 40, "max": 200, "step": 5, "default": 100 },
         { "name": "flightMinKm", "kind": "integer", "min": 10, "max": 2000, "step": 10, "unit": "km", "default": 150 },
         { "name": "flightMaxKmh", "kind": "integer", "min": 300, "max": 3000, "step": 50, "unit": "km/h", "default": 1000 },
-        { "name": "groundMaxKmh", "kind": "integer", "min": 50, "max": 1000, "step": 10, "unit": "km/h", "default": 300 }
+        { "name": "groundMaxKmh", "kind": "integer", "min": 50, "max": 1000, "step": 10, "unit": "km/h", "default": 200 }
       ]
     },
     {
@@ -125,7 +125,7 @@
         { "name": "missingSteps", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
         { "name": "unlikelyPace", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
         { "name": "vehicleAcceleration", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
-        { "name": "tooRegular", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 60 },
+        { "name": "tooRegular", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
         { "name": "clockMismatch", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 40 },
         { "name": "impossibleTravel", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 100 },
         { "name": "suddenImprovement", "kind": "integer", "min": 0, "max": 1000, "step": 5, "default": 40 },

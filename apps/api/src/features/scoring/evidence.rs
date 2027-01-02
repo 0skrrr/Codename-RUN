@@ -41,6 +41,11 @@ const RUNS_FROM_NEARBY: &str = "
     WHERE result.start_position <@ $3 AND (result.player_id, result.run_id) <> ($1, $2)
     ORDER BY result.upload_number DESC LIMIT 200
 ";
+const COPY_OF_OTHERS: &str = "
+    SELECT player_id, run_id FROM accepted_runs
+    WHERE fingerprint = $2 AND player_id <> $1
+    ORDER BY started_at_ms LIMIT 1
+";
 const PACE_HISTORY: &str = "
     SELECT count(*), coalesce(max(average_kmh), 0) FROM run_results
     WHERE player_id = $1 AND run_id <> $2 AND activity = $3 AND status = 'counted'
@@ -94,7 +99,12 @@ pub async fn signals_from_history(
 ) -> Result<Vec<Signal>, ApiError> {
     let mut signals = impossible_travels(connection, waiting, recording, rules).await?;
     let points = &rules.anti_cheat.points;
-    signals.extend(similar_runs(connection, waiting, recording, points).await?);
+    let copied = copied_run(connection, waiting, recording, points).await?;
+    let has_copied = copied.is_some();
+    signals.extend(copied);
+    if !has_copied {
+        signals.extend(similar_runs(connection, waiting, recording, points).await?);
+    }
     signals.extend(sudden_improvement(connection, waiting, recording, points).await?);
     signals.extend(repeated_rejections(connection, waiting, points).await?);
     signals.extend(missing_start_code(connection, waiting, recording, points).await?);
@@ -148,6 +158,24 @@ async fn impossible_travels(
         }
     }
     Ok(signals)
+}
+
+async fn copied_run(
+    connection: &mut PgConnection,
+    waiting: &WaitingRun,
+    recording: &Recording,
+    points: &SignalPoints,
+) -> Result<Option<Signal>, ApiError> {
+    let original: Option<(PlayerId, RunId)> = sqlx::query_as(COPY_OF_OTHERS)
+        .bind(waiting.player_id)
+        .bind(&recording.fingerprint)
+        .fetch_optional(connection)
+        .await?;
+    Ok(original.map(|(player_id, run_id)| Signal {
+        other_player_id: Some(player_id),
+        other_run_id: Some(run_id),
+        ..signal(SignalCode::SimilarTrack, points.similar_track, 0.0)
+    }))
 }
 
 async fn similar_runs(
