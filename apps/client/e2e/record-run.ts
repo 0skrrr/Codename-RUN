@@ -18,12 +18,16 @@ const METERS_PER_LATITUDE_DEGREE = 111_195;
 const SCREEN_ON_SECONDS = 30;
 const SCREEN_OFF_SECONDS = 120;
 const LOWEST_SHARE_OF_SCREEN_ON_RATE = 0.9;
+const FIRST_POSITIONS = 5;
 const LONGEST_ALLOWED_GAP_MS = 5000;
 
 interface Entry {
   readonly type: string;
   readonly atMs?: number;
   readonly recordedAtMs?: number;
+  readonly latitude?: number;
+  readonly longitude?: number;
+  readonly accuracyMeters?: number;
 }
 
 const apk = process.argv[2];
@@ -54,7 +58,12 @@ async function recordWithTheScreenOff(): Promise<void> {
   const page = await AppPage.open();
   save("ready");
   await page.click("run-record");
-  await waitFor("a first distance", 60_000, async () => (await distanceKm(page)) > 0.01);
+  await waitFor("a first distance", 60_000, async () => (await distanceKm(page)) > 0.01).finally(
+    async () => {
+      report(`Screen: ${(await page.text("run")).replaceAll("\n", " ")}`);
+      report(`First positions: ${firstPositions()}`);
+    },
+  );
   save("recording");
   const screenOnRate = (await recordFor(SCREEN_ON_SECONDS)).length / SCREEN_ON_SECONDS;
   report(`Screen on: ${screenOnRate.toFixed(2)} points per second`);
@@ -173,6 +182,14 @@ function entries(): Entry[] {
 
 function points(): number[] {
   return entries().flatMap(({ recordedAtMs }) => (recordedAtMs === undefined ? [] : [recordedAtMs]));
+}
+
+function firstPositions(): string {
+  const positions = entries().filter(({ type }) => type === "point");
+  const first = positions
+    .slice(0, FIRST_POSITIONS)
+    .map(({ latitude, longitude, accuracyMeters }) => `${latitude},${longitude} ±${accuracyMeters} m`);
+  return `${first.join(" | ")} (${positions.length} in total)`;
 }
 
 function isServiceRunning(): boolean {

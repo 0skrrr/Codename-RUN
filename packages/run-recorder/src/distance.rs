@@ -5,6 +5,7 @@ const EARTH_RADIUS_METERS: f64 = 6_371_008.8;
 const MAX_ACCURACY_METERS: f64 = 25.0;
 const MIN_STEP_METERS: f64 = 5.0;
 const MAX_SPEED_METERS_PER_SECOND: f64 = 12.0;
+const POINTS_TO_TRUST_A_NEW_PLACE: u32 = 3;
 const MILLISECONDS_PER_SECOND: f64 = 1000.0;
 const PACE_WINDOW_MS: i64 = 30_000;
 const MIN_PACE_DISTANCE_METERS: f64 = 15.0;
@@ -15,10 +16,17 @@ struct Mark {
     total_meters: f64,
 }
 
+#[derive(Debug, Clone)]
+struct NewPlace {
+    last: TrackPoint,
+    point_count: u32,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DistanceMeter {
     total_meters: f64,
     last_counted: Option<TrackPoint>,
+    new_place: Option<NewPlace>,
     recent: VecDeque<Mark>,
 }
 
@@ -29,6 +37,7 @@ impl DistanceMeter {
 
     pub fn start_segment(&mut self) {
         self.last_counted = None;
+        self.new_place = None;
         self.recent.clear();
     }
 
@@ -40,9 +49,13 @@ impl DistanceMeter {
             self.count(point, 0.0);
             return;
         };
+        if is_jump(previous, point) {
+            self.visit_new_place(point);
+            return;
+        }
+        self.new_place = None;
         let step_meters = distance_meters(previous, point);
-        let elapsed_ms = point.recorded_at_ms - previous.recorded_at_ms;
-        if step_meters >= MIN_STEP_METERS && !is_jump(step_meters, elapsed_ms) {
+        if step_meters >= MIN_STEP_METERS {
             self.count(point, step_meters);
         }
     }
@@ -54,6 +67,22 @@ impl DistanceMeter {
             .iter()
             .find(|mark| mark.at_ms >= window_start_ms)?;
         pace_seconds_per_km(self.total_meters - from.total_meters, now_ms - from.at_ms)
+    }
+
+    fn visit_new_place(&mut self, point: &TrackPoint) {
+        let point_count = self
+            .new_place
+            .take()
+            .filter(|place| !is_jump(&place.last, point))
+            .map_or(1, |place| place.point_count + 1);
+        if point_count >= POINTS_TO_TRUST_A_NEW_PLACE {
+            self.count(point, 0.0);
+            return;
+        }
+        self.new_place = Some(NewPlace {
+            last: point.clone(),
+            point_count,
+        });
     }
 
     fn count(&mut self, point: &TrackPoint, step_meters: f64) {
@@ -96,7 +125,8 @@ fn is_accurate(point: &TrackPoint) -> bool {
         .is_some_and(|accuracy| accuracy <= MAX_ACCURACY_METERS)
 }
 
-fn is_jump(step_meters: f64, elapsed_ms: i64) -> bool {
+fn is_jump(from: &TrackPoint, to: &TrackPoint) -> bool {
+    let elapsed_ms = to.recorded_at_ms - from.recorded_at_ms;
     let elapsed_seconds = elapsed_ms as f64 / MILLISECONDS_PER_SECOND;
-    step_meters > MAX_SPEED_METERS_PER_SECOND * elapsed_seconds
+    distance_meters(from, to) > MAX_SPEED_METERS_PER_SECOND * elapsed_seconds
 }

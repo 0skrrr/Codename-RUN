@@ -98,6 +98,14 @@ fn a_gps_jump_adds_no_distance_but_stays_in_the_track() {
 }
 
 #[test]
+fn a_wrong_first_position_does_not_stop_the_distance() {
+    let far_away = JournalEntry::Point(point_at(0, 9_000_000.0));
+    let stats = record(std::iter::once(far_away).chain(running(1..=100))).stats();
+
+    assert_close(stats.distance_meters, 291.0, 6.0);
+}
+
+#[test]
 fn inaccurate_points_add_no_distance_but_stay_in_the_track() {
     let mut inaccurate = point_at(5, 15.0);
     inaccurate.accuracy_meters = Some(80.0);

@@ -46,7 +46,7 @@ Only the Android app records. The computer apps hide the recording screen.
 These rules only affect the numbers on the phone. The uploaded track stays raw. The values are starting guesses:
 - Points with a reported accuracy worse than 25 m, or with none, are skipped.
 - Distance grows only after 5 m of movement, so GPS drift while standing adds nothing.
-- Movement faster than 12 m/s is treated as a GPS jump.
+- Movement faster than 12 m/s is treated as a GPS jump. After 3 points in a row that fit together at the new place, the phone measures from there and doesn't count the jump. Otherwise one wrong first position, which a phone can report right after Start, would keep the distance at zero for the whole run.
 - Current pace covers the last 30 seconds.
 
 ### Samsung
