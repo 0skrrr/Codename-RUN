@@ -2,5 +2,6 @@
   "android": "0.0.1",
   "macos": "0.0.1",
   "windows": "0.0.1",
-  "linux": "0.0.1"
+  "linux": "0.0.1",
+  "garmin": "0.0.1"
 }
