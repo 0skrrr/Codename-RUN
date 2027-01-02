@@ -267,7 +267,7 @@
   "admin.look.light": "Light",
   "admin.look.dark": "Dark",
   "admin.preview.title": "Preview of the app",
-  "admin.preview.hint": "A simplified preview of your unpublished changes.",
+  "admin.preview.hint": "Your unpublished changes, on the app's real map with made-up players.",
   "admin.preview.run": "Morning run",
   "admin.preview.runDetails": "5.2 km in 29 min",
   "admin.preview.success": "Counted",
@@ -914,5 +914,6 @@
   "zone.size": "Size:",
   "zone.text": "Nothing you run inside this zone shows on the map, so nobody can tell where you live.",
   "zone.title": "Private zone",
-  "common.tryAgain": "Try again"
+  "common.tryAgain": "Try again",
+  "admin.preview.mapFailed": "The map could not be drawn here."
 }

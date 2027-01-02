@@ -7,7 +7,7 @@ use axum::{
 include!(concat!(env!("OUT_DIR"), "/panel_files.rs"));
 
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; worker-src 'self' blob:; \
-    style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; \
+    style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; \
     base-uri 'none'; frame-ancestors 'none'";
 
 pub async fn redirect_to_folder() -> Redirect {

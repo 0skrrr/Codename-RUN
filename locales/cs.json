@@ -267,7 +267,7 @@
   "admin.look.light": "Světlý",
   "admin.look.dark": "Tmavý",
   "admin.preview.title": "Náhled aplikace",
-  "admin.preview.hint": "Zjednodušený náhled nezveřejněných změn.",
+  "admin.preview.hint": "Vaše nezveřejněné změny na skutečné mapě z aplikace, s vymyšlenými hráči.",
   "admin.preview.run": "Ranní běh",
   "admin.preview.runDetails": "5,2 km za 29 min",
   "admin.preview.success": "Započteno",
@@ -914,5 +914,6 @@
   "zone.size": "Velikost:",
   "zone.text": "Co v této zóně uběhneš, se na mapě neukáže, takže nikdo nepozná, kde bydlíš.",
   "zone.title": "Soukromá zóna",
-  "common.tryAgain": "Zkusit znovu"
+  "common.tryAgain": "Zkusit znovu",
+  "admin.preview.mapFailed": "Mapu se tu nepodařilo vykreslit."
 }
