@@ -1,17 +1,30 @@
 # Trade routes
 
-Status: idea. The most complex mechanic; the worker (`apps/worker`) runs it.
+Status: a small first form is built on the server. Numbers are [live settings](live-settings.md) under `rules.trade`.
 
-## Behaviour
-- Players send resources to each other, but resources travel **physically** along trade routes, like data through network cables.
-- A **Trade Route Run** sets the run's path as a trade route instead of capturing territory.
-- Resources move slowly (around 1 km/h) and can be watched moving on the map.
-- Each route has a **capacity**; running a segment again raises its capacity.
-- Whoever ran a segment (e.g. per kilometre) gets a small cut of everything that passes through it. If several people ran a segment, the cut is split by how many times each ran it.
-- Shipments have a minimum size (hundreds, not "2").
-- Routes act like rails: you can build around them.
+## Rules
+- **Goods:** every hex gives a player with a [base](bases.md) 1 unit a day, up to 5,000 in store.
+- **Building a route:** a run of the kind `tradeRoute` from your base to someone else's base, or to a strategic point, in either direction. It may run on hexes that are already part of a route, from any player. Such a run claims no territory.
+- **Bandwidth:** every hex of a route has its own. One run adds 200 units a day, up to 1,000. **The narrowest hex limits the route.** Other players can widen shared hexes, also with a run that doesn't connect anything.
+- **Shipments:** at least 100 units, and no more in a day than the bandwidth. They move at 1 km/h.
+- **Arrival:** the receiver gets the goods. The sender gets 50% on top, and 10% is shared by everyone who ran the route, by how often each did.
+- A route's hexes lose 200 after 14 days without a run.
+- A player has up to 5 routes. Closing one returns goods that are still on the way.
 
-## Open questions
-- Only on your own territory, or anywhere?
-- Crossing oceans: pre-built routes we place with fixed bandwidth, or ships/planes?
-- How routes are maintained and destroyed.
+Only the player who built a route sees it as a route, with its shipments. Where someone runs regularly is private.
+
+## How it works
+- `trade_hexes` holds the bandwidth, shared by all routes that cross the hex. `trade_runners` counts who ran each hex.
+- The game clock runs once a minute inside the API server. It fades hexes, makes goods and delivers shipments. Everything is calculated from stored times, so a server that was down catches up. `apps/worker` is not needed for this.
+
+## API
+| Request | Answer |
+|---|---|
+| `GET /v1/trade` | Goods, routes and shipments of the player |
+| `POST /v1/shipments` | Sends goods on a route |
+| `DELETE /v1/trade-routes/{routeId}` | Closes a route |
+
+The types are in `packages/api-contract/src/trade.rs`.
+
+## Not built
+Kinds of goods, prices, and routes across oceans.

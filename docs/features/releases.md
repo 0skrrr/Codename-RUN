@@ -15,7 +15,7 @@ GET /v1/compatibility?platform=android&version=0.0.1
 - The oldest supported version per platform is in `apps/api/minimum-client-versions.json`. Raise it only after the newer version is published, and then deploy the server. A test stops it from passing the current version.
 - Both sides use the types in `packages/api-contract`, and a test runs the app's check against the real server code.
 - **Changing the API:** adding response fields is safe, because older apps ignore them. Removing or renaming one needs a new path such as `/v2/…`, or a higher minimum version first.
-- The check only informs the player so far. When the first game endpoints exist, the server must refuse outdated versions there too.
+- The check only informs the player so far. When the first game endpoints exist, the server must refuse outdated versions there too. Storing [runs](runs.md) is exempt, so that a finished run is never stuck on a phone with an old app.
 
 ## How apps update
 | Platform | File | Update |

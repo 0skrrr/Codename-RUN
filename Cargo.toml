@@ -1,6 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["apps/api", "apps/client/src-tauri", "packages/api-contract"]
+members = [
+    "apps/api",
+    "apps/client/plugins/run-recorder",
+    "apps/client/src-tauri",
+    "packages/api-contract",
+    "packages/game-rules",
+    "packages/live-settings",
+    "packages/run-recorder",
+]
 
 [workspace.package]
 version = "0.0.1"
@@ -10,9 +18,13 @@ publish = false
 
 [workspace.dependencies]
 codename-run-api-contract = { path = "packages/api-contract" }
+codename-run-game-rules = { path = "packages/game-rules" }
+codename-run-live-settings = { path = "packages/live-settings" }
+codename-run-recorder = { path = "packages/run-recorder" }
 semver = { version = "1.0.28", features = ["serde"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0"
+uuid = { version = "1.30", features = ["serde"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

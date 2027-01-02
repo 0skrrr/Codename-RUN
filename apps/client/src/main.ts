@@ -1,16 +1,12 @@
-import { mountUpdateBanner, mountUpdateSettings } from "./features/updates/updateView.ts";
-import { language, t } from "./shared/i18n.ts";
+import "@fontsource-variable/lexend";
+import { startApp } from "./app.ts";
+import { actionButton, el } from "./shared/dom.ts";
+import { t } from "./shared/i18n.ts";
+import { problemText } from "./shared/problems.ts";
 
-document.documentElement.lang = language;
-document.title = t("client.title");
-requiredElement("title").textContent = t("client.title");
-mountUpdateBanner(requiredElement("update-banner"), {
-  onUpdateRequired: () => requiredElement("title").scrollIntoView(),
+startApp().catch((error: unknown) => {
+  console.error(error);
+  const reload = actionButton(t("common.tryAgain"), () => location.reload());
+  const message = el("p", { role: "alert" }, problemText(error));
+  document.body.replaceChildren(el("main", { class: "start-problem stack" }, message, reload));
 });
-mountUpdateSettings(requiredElement("update-settings"));
-
-function requiredElement(id: string): HTMLElement {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element #${id}`);
-  return element;
-}
