@@ -1,0 +1,35 @@
+[
+  {
+    "path": "/v1/watch/runs/abababab-abab-4bab-abab-abababababab/parts/0",
+    "content": {
+      "track": "AQBrNfvlAu8irAENlB1rNfvlAAAAAAADmAwErAEAAAAeA5gMBKwBAAAAHgOYDASsAQAAAB6AAAwCVg=="
+    }
+  },
+  {
+    "path": "/v1/watch/runs/abababab-abab-4bab-abab-abababababab/parts/1",
+    "content": {
+      "track": "AQFrNfwl/fq6IPvMQWBrNfwlAAAAAAD/zv4D/w=="
+    }
+  },
+  {
+    "path": "/v1/watch/runs/abababab-abab-4bab-abab-abababababab",
+    "content": {
+      "appVersion": "0.0.1",
+      "startedAtSeconds": 1798700004,
+      "finishedAtSeconds": 1798700069,
+      "activity": "run",
+      "kind": "territory",
+      "segments": [
+        [
+          1798700004,
+          1798700008
+        ],
+        [
+          1798700068,
+          1798700069
+        ]
+      ],
+      "partCount": 2
+    }
+  }
+]

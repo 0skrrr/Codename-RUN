@@ -1,14 +1,16 @@
 use super::{super::error::RunError, UploadSummary};
+use crate::shared::files::remove_if_exists;
 use codename_run_api_contract::{FinishedRun, RunId};
 use codename_run_recorder::{RecordingState, RunStore, StoreError};
 use std::{
-    fs, io,
+    fs,
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError},
 };
+use uuid::Uuid;
 
 const MARKS_DIRECTORY: &str = "uploads";
-const TOKEN_FILE: &str = "player-token";
+const START_CODE_EXTENSION: &str = "start-code";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UploadMark {
@@ -20,7 +22,6 @@ pub enum UploadMark {
 pub struct Outbox {
     store: RunStore,
     marks_directory: PathBuf,
-    token_path: PathBuf,
     marks_lock: Mutex<()>,
 }
 
@@ -43,21 +44,21 @@ impl Outbox {
         fs::create_dir_all(&marks_directory).map_err(StoreError::from)?;
         Ok(Self {
             store,
-            token_path: marks_directory.join(TOKEN_FILE),
             marks_directory,
             marks_lock: Mutex::new(()),
         })
     }
 
-    pub fn delete_run(&self, id: RunId) -> Result<(), RunError> {
+    pub fn delete_run(&self, id: RunId, is_known_to_server: bool) -> Result<(), RunError> {
         let _guard = self.lock_marks();
-        if self.token()?.is_some() {
+        if is_known_to_server {
             self.write_mark(id, UploadMark::DeletionWaiting)?;
         }
         if let Err(error) = self.store.delete_finished(id) {
             self.remove_mark(id, UploadMark::DeletionWaiting)?;
             return Err(error.into());
         }
+        remove_if_exists(&self.start_code_path(id)).map_err(StoreError::from)?;
         self.remove_mark(id, UploadMark::Uploaded)?;
         self.remove_mark(id, UploadMark::Refused)
     }
@@ -83,7 +84,10 @@ impl Outbox {
 
     pub fn finished_run(&self, id: RunId) -> Result<Option<FinishedRun>, RunError> {
         match self.store.load(id) {
-            Ok(recording) => Ok(recording.into_finished_run()),
+            Ok(recording) => Ok(recording.into_finished_run().map(|run| FinishedRun {
+                start_code: self.start_code(id),
+                ..run
+            })),
             Err(StoreError::NotFound | StoreError::Unreadable) => Ok(None),
             Err(error) => Err(error.into()),
         }
@@ -108,19 +112,30 @@ impl Outbox {
         })
     }
 
-    pub fn token(&self) -> Result<Option<String>, RunError> {
-        match fs::read_to_string(&self.token_path) {
-            Ok(token) => Ok(Some(token).filter(|token| !token.is_empty())),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(StoreError::from(error).into()),
-        }
+    pub fn save_start_code(&self, id: RunId, code: Uuid) -> Result<(), RunError> {
+        fs::write(self.start_code_path(id), code.to_string())
+            .map_err(|error| StoreError::from(error).into())
     }
 
-    pub fn save_token(&self, token: &str) -> Result<(), RunError> {
-        let unfinished = self.token_path.with_extension("partial");
-        fs::write(&unfinished, token)
-            .and_then(|()| fs::rename(&unfinished, &self.token_path))
-            .map_err(|error| StoreError::from(error).into())
+    pub fn is_uploaded(&self, id: RunId) -> bool {
+        self.mark_path(id, UploadMark::Uploaded).exists()
+    }
+
+    pub fn is_refused(&self, id: RunId) -> bool {
+        self.mark_path(id, UploadMark::Refused).exists()
+    }
+
+    fn start_code(&self, id: RunId) -> Option<Uuid> {
+        fs::read_to_string(self.start_code_path(id))
+            .ok()?
+            .parse()
+            .ok()
+    }
+
+    fn start_code_path(&self, id: RunId) -> PathBuf {
+        self.marks_directory
+            .join(id.to_string())
+            .with_extension(START_CODE_EXTENSION)
     }
 
     fn is_finished(&self, id: RunId) -> bool {
@@ -149,12 +164,7 @@ impl Outbox {
     }
 
     fn remove_mark(&self, id: RunId, mark: UploadMark) -> Result<(), RunError> {
-        match fs::remove_file(self.mark_path(id, mark)) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                Err(StoreError::from(error).into())
-            }
-            _ => Ok(()),
-        }
+        remove_if_exists(&self.mark_path(id, mark)).map_err(|error| StoreError::from(error).into())
     }
 
     fn mark_path(&self, id: RunId, mark: UploadMark) -> PathBuf {

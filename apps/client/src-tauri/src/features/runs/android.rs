@@ -1,8 +1,8 @@
 use super::{
-    device::{NotificationTexts, RecorderDevice, RecorderStatus},
+    device::{NotificationTexts, RecorderDevice, RecorderStatus, RunPlan},
     error::RunError,
 };
-use codename_run_api_contract::RUN_FORMAT_VERSION;
+use codename_run_api_contract::{Activity, RUN_FORMAT_VERSION, RunKind};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, plugin::mobile::PluginInvokeError};
 use tauri_plugin_run_recorder::{NotificationTexts as PluginTexts, RecordRequest, RunRecorderExt};
@@ -33,11 +33,26 @@ impl RecorderDevice for AndroidRecorder {
             .map_err(failed)
     }
 
-    fn record(&self, journal_path: &Path, texts: NotificationTexts) -> Result<(), RunError> {
+    fn record(
+        &self,
+        journal_path: &Path,
+        plan: RunPlan,
+        texts: NotificationTexts,
+    ) -> Result<(), RunError> {
         let request = RecordRequest {
             journal_path: journal_path.to_owned(),
             app_version: self.0.package_info().version.to_string(),
             format_version: RUN_FORMAT_VERSION,
+            activity: match plan.activity {
+                Activity::Run => "run",
+                Activity::Ride => "ride",
+            }
+            .to_owned(),
+            kind: match plan.kind {
+                RunKind::Territory => "territory",
+                RunKind::TradeRoute => "tradeRoute",
+            }
+            .to_owned(),
             texts: PluginTexts {
                 channel_name: texts.channel_name,
                 recording: texts.recording,

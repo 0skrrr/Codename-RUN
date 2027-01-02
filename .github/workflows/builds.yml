@@ -25,6 +25,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: builds-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash
@@ -175,6 +179,7 @@ jobs:
           rust-cache-key: server
       - run: rustup target add "$TARGET"
       - run: pnpm --filter @codename-run/admin build
+      - run: pnpm --filter @codename-run/client build
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
       - run: |
           mkdir release-assets

@@ -1,126 +1,162 @@
-import { requiredElement } from "../../shared/elements.ts";
+import { actionButton, el, setText } from "../../shared/dom.ts";
+import { type Fact, factList } from "../../shared/facts.ts";
 import { language, t } from "../../shared/i18n.ts";
-import { finishRun, openBatterySettings, pauseRun, recordRun, runStatus } from "./commands.ts";
+import type { Signal } from "../../shared/signal.ts";
+import type { AppConfig } from "../appConfig/types.ts";
+import {
+  finishRun,
+  liveTrack,
+  openBatterySettings,
+  pauseRun,
+  recordRun,
+  runStatus,
+} from "./commands.ts";
 import { formatDistance, formatDuration, formatPace } from "./format.ts";
-import { showPastRuns } from "./pastRunsList.ts";
+import { planPicker } from "./planPicker.ts";
 import { runErrorKey, runView } from "./runView.ts";
-import { keepUploading, uploadWaitingRuns } from "./uploads.ts";
-import type { RunPhase, RunStats, RunStatus } from "./types.ts";
+import type { RunStats, RunStatus, Track } from "./types.ts";
+
+export interface RunScreenOptions {
+  readonly container: HTMLElement;
+  readonly config: Signal<AppConfig>;
+  readonly status: RunStatus;
+  readonly onActiveChange: (isActive: boolean) => void;
+  readonly onTrack: (track: Track) => void;
+  readonly onFinished: () => void;
+}
 
 const REFRESH_INTERVAL_MS = 1000;
+const TRACK_EVERY_REFRESHES = 3;
 
-const phase = requiredElement("run-phase");
-const stats = requiredElement("run-stats");
-const message = requiredElement("run-message");
-const recordButton = requiredElement<HTMLButtonElement>("run-record");
-const pauseButton = requiredElement<HTMLButtonElement>("run-pause");
-const finishButton = requiredElement<HTMLButtonElement>("run-finish");
-const batteryHelp = requiredElement("run-battery");
-const buttons = [recordButton, pauseButton, finishButton];
+export class RunScreen {
+  readonly #options: RunScreenOptions;
+  readonly #phase = el("p", { id: "run-phase", role: "status" });
+  readonly #message = el("p", { id: "run-message", class: "problem", role: "alert" });
+  readonly #stats = el("div", { id: "run-stats" });
+  readonly #plan: ReturnType<typeof planPicker>;
+  readonly #record = this.#button("run-record", "runs.action.start", () => this.#start());
+  readonly #pause = this.#button("run-pause", "runs.action.pause", () => this.#act(pauseRun));
+  readonly #finish = this.#button("run-finish", "runs.action.finish", () => this.#end());
+  readonly #battery = this.#batteryHelp();
+  #isActing = false;
+  #isRefreshing = false;
+  #refreshes = 0;
+  #isActive: boolean | undefined;
+  #status: RunStatus;
 
-let shownPhase: RunPhase = "idle";
-let isActing = false;
-let isRefreshing = false;
+  constructor(options: RunScreenOptions) {
+    this.#options = options;
+    this.#status = options.status;
+    this.#plan = planPicker(options.config);
+    const actions = el("div", { class: "run-actions" }, this.#finish, this.#record, this.#pause);
+    options.container.append(
+      this.#phase,
+      this.#stats,
+      this.#message,
+      this.#battery,
+      this.#plan.element,
+      actions,
+    );
+    options.container.hidden = false;
+    options.config.subscribe(() => this.#show(this.#status));
+    document.addEventListener("visibilitychange", () => void this.#refresh());
+    setInterval(() => void this.#refresh(), REFRESH_INTERVAL_MS);
+  }
 
-export function isRunActive(): boolean {
-  return shownPhase === "recording" || shownPhase === "paused";
-}
+  get isActive(): boolean {
+    return this.#isActive ?? false;
+  }
 
-export async function startRunScreen(): Promise<void> {
-  const status = await firstStatus();
-  if (status.phase === "unsupported") return;
+  #button(id: string, key: string, onClick: () => void): HTMLButtonElement {
+    return actionButton(t(key), onClick, { id });
+  }
 
-  pauseButton.textContent = t("runs.action.pause");
-  finishButton.textContent = t("runs.action.finish");
-  requiredElement("run-battery-title").textContent = t("runs.battery.title");
-  requiredElement("run-battery-text").textContent = t("runs.battery.text");
-  const batteryButton = requiredElement("run-battery-open");
-  batteryButton.textContent = t("runs.battery.open");
+  #batteryHelp(): HTMLElement {
+    const open = actionButton(
+      t("runs.battery.open"),
+      () => void openBatterySettings().catch((error) => this.#showError(error)),
+    );
+    return el("div", { class: "stack" }, el("p", {}, t("runs.battery.text")), open);
+  }
 
-  recordButton.addEventListener("click", () => void act(() => recordRun(notificationTexts())));
-  pauseButton.addEventListener("click", () => void act(pauseRun));
-  finishButton.addEventListener("click", () => void finish());
-  batteryButton.addEventListener("click", () => void openBatterySettings().catch(showError));
-  document.addEventListener("visibilitychange", () => void refresh());
-  setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
+  #start(): void {
+    void this.#act(() => recordRun(this.#status.plan ?? this.#plan.value, notificationTexts()));
+  }
 
-  show(status);
-  requiredElement("run").hidden = false;
-  await showPastRuns(showError);
-  keepUploading();
-}
+  async #end(): Promise<void> {
+    if (await this.#act(finishRun)) this.#options.onFinished();
+  }
 
-async function firstStatus(): Promise<RunStatus> {
-  try {
-    return await runStatus();
-  } catch (error) {
-    showError(error);
-    return { phase: "idle", hasPosition: false, stats: null };
+  async #act(action: () => Promise<RunStatus>): Promise<boolean> {
+    if (this.#isActing) return false;
+    this.#isActing = true;
+    this.#message.textContent = "";
+    this.#setDisabled(true);
+    try {
+      this.#show(await action());
+      return true;
+    } catch (error) {
+      this.#showError(error);
+      return false;
+    } finally {
+      this.#setDisabled(false);
+      this.#isActing = false;
+    }
+  }
+
+  async #refresh(): Promise<void> {
+    if (this.#isActing || this.#isRefreshing || document.hidden) return;
+    this.#isRefreshing = true;
+    try {
+      const status = await runStatus();
+      if (!this.#isActing) this.#show(status);
+      const isTrackDue = this.#refreshes++ % TRACK_EVERY_REFRESHES === 0;
+      if (this.isActive && isTrackDue) this.#options.onTrack(await liveTrack());
+    } catch (error) {
+      this.#showError(error);
+    } finally {
+      this.#isRefreshing = false;
+    }
+  }
+
+  #show(status: RunStatus): void {
+    this.#status = status;
+    const view = runView(status);
+    const isActive = status.phase !== "idle";
+    const { container, config, onActiveChange } = this.#options;
+    const isAllowed = isActive || config.value.app.switches.recordingEnabled;
+    setText(this.#phase, t(isAllowed ? view.phaseKey : "runs.phase.turnedOff"));
+    setText(this.#record, t(view.recordKey));
+    container.dataset.phase = status.phase;
+    this.#record.hidden = !view.canRecord || !isAllowed;
+    this.#pause.hidden = !view.canPause;
+    this.#finish.hidden = !view.canFinish;
+    this.#battery.hidden = !view.showsBatteryHelp;
+    this.#plan.element.hidden = isActive || !isAllowed;
+    this.#stats.replaceChildren(
+      ...(status.stats ? [factList(statFacts(status.stats), "numbers")] : []),
+    );
+    if (isActive === this.#isActive) return;
+    this.#isActive = isActive;
+    onActiveChange(isActive);
+  }
+
+  #showError(error: unknown): void {
+    setText(this.#message, t(runErrorKey(error)));
+  }
+
+  #setDisabled(isDisabled: boolean): void {
+    for (const button of [this.#record, this.#pause, this.#finish]) button.disabled = isDisabled;
   }
 }
 
-async function refresh(): Promise<void> {
-  if (isActing || isRefreshing || document.hidden) return;
-  isRefreshing = true;
-  try {
-    const status = await runStatus();
-    if (!isActing) show(status);
-  } catch (error) {
-    showError(error);
-  } finally {
-    isRefreshing = false;
-  }
-}
-
-async function act(action: () => Promise<RunStatus>): Promise<void> {
-  if (isActing) return;
-  isActing = true;
-  message.textContent = "";
-  setDisabled(true);
-  try {
-    show(await action());
-  } catch (error) {
-    showError(error);
-  } finally {
-    setDisabled(false);
-    isActing = false;
-  }
-}
-
-async function finish(): Promise<void> {
-  await act(finishRun);
-  await showPastRuns(showError);
-  void uploadWaitingRuns();
-}
-
-function show(status: RunStatus): void {
-  shownPhase = status.phase;
-  const view = runView(status);
-  setText(phase, t(view.phaseKey));
-  setText(recordButton, t(view.recordKey));
-  recordButton.hidden = !view.canRecord;
-  pauseButton.hidden = !view.canPause;
-  finishButton.hidden = !view.canFinish;
-  batteryHelp.hidden = !view.showsBatteryHelp;
-  stats.replaceChildren(...(status.stats ? statElements(status.stats) : []));
-}
-
-function statElements(values: RunStats): HTMLElement[] {
-  const entries: readonly (readonly [string, string])[] = [
-    ["runs.stat.distance", formatDistance(values.distanceMeters, language)],
-    ["runs.stat.time", formatDuration(values.durationMs)],
-    ["runs.stat.currentPace", formatPace(values.currentPaceSecondsPerKm)],
-    ["runs.stat.averagePace", formatPace(values.averagePaceSecondsPerKm)],
+function statFacts(stats: RunStats): Fact[] {
+  return [
+    [t("runs.stat.distance"), formatDistance(stats.distanceMeters, language)],
+    [t("runs.stat.time"), formatDuration(stats.durationMs)],
+    [t("runs.stat.currentPace"), formatPace(stats.currentPaceSecondsPerKm)],
+    [t("runs.stat.averagePace"), formatPace(stats.averagePaceSecondsPerKm)],
   ];
-  return entries.map(([key, value]) => {
-    const label = document.createElement("dt");
-    label.textContent = t(key);
-    const content = document.createElement("dd");
-    content.textContent = value;
-    const group = document.createElement("div");
-    group.append(label, content);
-    return group;
-  });
 }
 
 function notificationTexts() {
@@ -131,16 +167,4 @@ function notificationTexts() {
     pauseAction: t("runs.action.pause"),
     resumeAction: t("runs.action.resume"),
   };
-}
-
-function showError(error: unknown): void {
-  setText(message, t(runErrorKey(error)));
-}
-
-function setDisabled(isDisabled: boolean): void {
-  for (const button of buttons) button.disabled = isDisabled;
-}
-
-function setText(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }

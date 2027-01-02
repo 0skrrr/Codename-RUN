@@ -26,7 +26,11 @@ Only the Android app records. The computer apps hide the recording screen.
 |---|---|---|
 | Recorder | `apps/client/plugins/run-recorder` (Kotlin) | Foreground service that writes GPS points to a file |
 | Run logic | `packages/run-recorder` (Rust) | Reads the file: distance, time, pace, segments, `FinishedRun` |
-| Screen | `apps/client/src-tauri/src/features/runs`, `apps/client/src/features/runs` | Buttons, live numbers, past runs, uploading |
+| Screen | `apps/client/src-tauri/src/features/runs`, `apps/client/src/features/runs` | Buttons, live numbers and track, past runs, uploading |
+
+**Steps.** The recorder adds the steps per minute of the last 20 seconds to each point, which the server uses against cheating. Android asks the player for the "physical activity" permission for it. Without the permission or a step sensor the run is recorded without steps.
+
+**The start code** is fetched in the background, so a slow connection never delays the start. It is kept as `<runId>.start-code` next to the run.
 
 **One file per run.** `<runId>.jsonl` in the app's private `no_backup/runs` folder, so runs are never part of a cloud backup. Every line is one event: `started`, `point`, `paused`, `resumed` or `finished`. Each point is written at once and forced to storage every 10 seconds. A crash can only damage the last line, which is then skipped.
 
@@ -47,11 +51,11 @@ These rules only affect the numbers on the phone. The uploaded track stays raw. 
 
 ### Samsung
 - Samsung [says](https://developer.samsung.com/mobile/app-management.html) foreground services work as intended from One UI 6 on, for apps that target Android 14 or newer. This app does. Older phones have no such promise.
-- The help text under Start opens Samsung's list of apps that never sleep, or the app's settings on other phones.
+- The help text, shown when a recording was interrupted and under "You", opens Samsung's list of apps that never sleep, or the app's settings on other phones.
 - GPS comes straight from the phone's receiver, without Google Play services.
 
 ### Uploading
-The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. It registers a player with the first finished run and keeps the token next to the runs. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token, and with it the access to uploaded runs, until players can sign in.
+Finishing a run opens the list of runs, which is redrawn once the upload is done and again 5 seconds later with the result. The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. If the player skipped the sign-in while offline, it registers a player first. Admins can stop uploads with `app.switches.uploadsEnabled`; runs then wait on the phone. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token. Players with an account can sign in again.
 
 ### Testing
 - `cargo test -p codename-run-recorder -p codename-run-client` covers the run logic, crashes and uploading.

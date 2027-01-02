@@ -9,7 +9,10 @@
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@tauri-apps/api": "2.13.0"
+    "@fontsource-variable/lexend": "5.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "h3-js": "4.5.0",
+    "maplibre-gl": "6.17.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",

@@ -52,7 +52,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           rust-cache-key: simulation
-      - run: pnpm --filter @codename-run/admin build
+      - run: pnpm --filter @codename-run/admin --filter @codename-run/client build
       - run: cargo build --profile simulation --package codename-run-simulator --locked
       - name: Play
         env:

@@ -1,17 +1,22 @@
 mod accounts;
 mod client;
 mod errors;
+mod map;
 mod moderation;
 mod players;
 mod results;
 mod runs;
 mod territory;
 mod trade;
+mod watch_runs;
 mod watches;
 
 pub use accounts::*;
 pub use client::{CLIENT_HEADER, Client};
 pub use errors::{ErrorCode, ErrorResponse};
+pub use map::{
+    MAP_AREA_PATH, MAP_AREAS_PATH, MapArea, MapAreaList, MapBounds, MapPosition, map_area_path,
+};
 pub use moderation::*;
 pub use players::{PLAYERS_PATH, PlayerId, RegisteredPlayer};
 pub use results::*;
@@ -22,6 +27,7 @@ pub use runs::{
 };
 pub use territory::*;
 pub use trade::*;
+pub use watch_runs::*;
 pub use watches::*;
 
 use semver::Version;

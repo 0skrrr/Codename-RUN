@@ -1,14 +1,12 @@
-import { isRunActive, startRunScreen } from "./features/runs/runScreen.ts";
-import { mountUpdateBanner, mountUpdateSettings } from "./features/updates/updateView.ts";
-import { requiredElement } from "./shared/elements.ts";
-import { language, t } from "./shared/i18n.ts";
+import "@fontsource-variable/lexend";
+import { startApp } from "./app.ts";
+import { actionButton, el } from "./shared/dom.ts";
+import { t } from "./shared/i18n.ts";
+import { problemText } from "./shared/problems.ts";
 
-document.documentElement.lang = language;
-document.title = t("client.title");
-requiredElement("title").textContent = t("client.title");
-mountUpdateBanner(requiredElement("update-banner"), {
-  onUpdateRequired: () => requiredElement("title").scrollIntoView(),
-  isRunActive,
+startApp().catch((error: unknown) => {
+  console.error(error);
+  const reload = actionButton(t("common.tryAgain"), () => location.reload());
+  const message = el("p", { role: "alert" }, problemText(error));
+  document.body.replaceChildren(el("main", { class: "start-problem stack" }, message, reload));
 });
-mountUpdateSettings(requiredElement("update-settings"));
-await startRunScreen();

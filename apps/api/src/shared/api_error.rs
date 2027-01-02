@@ -29,11 +29,13 @@ impl ApiError {
             | ErrorCode::FeatureDisabled
             | ErrorCode::InPrivateZone => StatusCode::FORBIDDEN,
             ErrorCode::RunNotFound
+            | ErrorCode::MapAreaNotFound
             | ErrorCode::PlayerNotFound
             | ErrorCode::HexNotFound
             | ErrorCode::RouteNotFound
             | ErrorCode::PointNotFound => StatusCode::NOT_FOUND,
             ErrorCode::RunConflict
+            | ErrorCode::RunPartsMissing
             | ErrorCode::NameTaken
             | ErrorCode::AccountExists
             | ErrorCode::AccountNeeded

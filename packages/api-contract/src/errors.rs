@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub enum ErrorCode {
     InvalidRequest,
+    MapAreaNotFound,
     Unauthorized,
     RunNotFound,
     RunConflict,
     RunDeleted,
     RunTooLarge,
+    RunPartsMissing,
     PlayerStorageFull,
     UpdateRequired,
     InvalidName,

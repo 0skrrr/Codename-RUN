@@ -4,36 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title></title>
-    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/styles/index.css" />
   </head>
   <body>
-    <main>
-      <h1 id="title"></h1>
-      <section id="update-banner"></section>
-      <section id="run" aria-labelledby="run-phase" hidden>
-        <h2 id="run-phase" role="status"></h2>
-        <dl id="run-stats" class="stats"></dl>
-        <p id="run-message" role="alert"></p>
-        <div class="actions">
-          <button id="run-record" type="button" class="primary"></button>
-          <button id="run-pause" type="button" class="primary"></button>
-          <button id="run-finish" type="button"></button>
-        </div>
-        <details id="run-battery">
-          <summary id="run-battery-title"></summary>
-          <p id="run-battery-text"></p>
-          <button id="run-battery-open" type="button"></button>
-        </details>
-      </section>
-      <section id="past-runs" aria-labelledby="past-runs-title" hidden>
-        <h2 id="past-runs-title"></h2>
-        <p id="past-runs-empty"></p>
-        <p id="uploads-waiting" role="status"></p>
-        <p id="uploads-refused" role="status"></p>
-        <ul id="past-runs-list"></ul>
-      </section>
-      <section id="update-settings"></section>
-    </main>
+    <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -18,7 +18,7 @@ const KNOWN_ERRORS: readonly unknown[] = [
 ];
 const FALLBACK_ERROR = "recorderFailed";
 
-export function runView({ phase, hasPosition }: Omit<RunStatus, "stats">): RunView {
+export function runView({ phase, hasPosition }: Pick<RunStatus, "phase" | "hasPosition">): RunView {
   const isRecording = phase === "recording";
   const isHalted = phase === "paused" || phase === "interrupted";
   return {
@@ -27,7 +27,7 @@ export function runView({ phase, hasPosition }: Omit<RunStatus, "stats">): RunVi
     canRecord: !isRecording,
     canPause: isRecording,
     canFinish: isHalted,
-    showsBatteryHelp: phase === "idle" || phase === "interrupted",
+    showsBatteryHelp: phase === "interrupted",
   };
 }
 

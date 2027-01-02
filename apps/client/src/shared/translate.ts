@@ -17,3 +17,7 @@ export function translate(messages: Messages, key: string, values: Values = {}):
   const template = messages[key] ?? key;
   return template.replace(/\{(\w+)\}/g, (match: string, name: string) => values[name] ?? match);
 }
+
+export function pluralKey(key: string, count: number, language: string): string {
+  return `${key}.${new Intl.PluralRules(language).select(count)}`;
+}

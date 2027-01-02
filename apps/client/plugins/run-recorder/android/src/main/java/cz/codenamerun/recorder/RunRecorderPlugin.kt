@@ -29,6 +29,7 @@ import java.io.File
             alias = "location",
         ),
         Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications"),
+        Permission(strings = [Manifest.permission.ACTIVITY_RECOGNITION], alias = "steps"),
     ],
 )
 class RunRecorderPlugin(private val activity: Activity) : Plugin(activity) {

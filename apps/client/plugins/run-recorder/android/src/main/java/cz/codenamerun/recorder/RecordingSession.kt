@@ -20,6 +20,8 @@ class RecordingSession {
     var journalPath: String = ""
     var appVersion: String = ""
     var formatVersion: Int = 0
+    var activity: String = ""
+    var kind: String = ""
     var texts: NotificationTexts = NotificationTexts()
 
     val journalFile: File
@@ -40,6 +42,8 @@ class RecordingSession {
     private fun toMap(): Map<String, String> = mapOf(
         JOURNAL_PATH to journalPath,
         APP_VERSION to appVersion,
+        ACTIVITY to activity,
+        KIND to kind,
         CHANNEL_NAME to texts.channelName,
         RECORDING_TEXT to texts.recording,
         PAUSED_TEXT to texts.paused,
@@ -51,6 +55,8 @@ class RecordingSession {
         private const val PREFERENCES = "run-recorder"
         private const val JOURNAL_PATH = "journalPath"
         private const val APP_VERSION = "appVersion"
+        private const val ACTIVITY = "activity"
+        private const val KIND = "kind"
         private const val FORMAT_VERSION = "formatVersion"
         private const val CHANNEL_NAME = "channelName"
         private const val RECORDING_TEXT = "recordingText"
@@ -72,6 +78,8 @@ class RecordingSession {
                 journalPath = path
                 appVersion = read(APP_VERSION).orEmpty()
                 formatVersion = savedFormatVersion
+                activity = read(ACTIVITY).orEmpty()
+                kind = read(KIND).orEmpty()
                 texts.channelName = read(CHANNEL_NAME).orEmpty()
                 texts.recording = read(RECORDING_TEXT).orEmpty()
                 texts.paused = read(PAUSED_TEXT).orEmpty()

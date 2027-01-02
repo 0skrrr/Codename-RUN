@@ -1,4 +1,4 @@
-use codename_run_api_contract::{Platform, TrackPoint};
+use codename_run_api_contract::{Activity, Platform, RunKind, TrackPoint};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -16,6 +16,10 @@ pub struct StartedEntry {
     pub format_version: u32,
     pub platform: Platform,
     pub app_version: Version,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activity: Option<Activity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<RunKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

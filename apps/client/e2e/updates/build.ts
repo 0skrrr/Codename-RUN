@@ -1,15 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const OLD_VERSION = "0.1.0";
 export const NEW_VERSION = "0.2.0";
-export const WORK_DIRECTORY = mkdtempSync(join(tmpdir(), "codename-run-update-"));
+export const WORK_DIRECTORY = realpathSync(mkdtempSync(join(tmpdir(), "codename-run-update-")));
 
 const CLIENT_DIRECTORY = fileURLToPath(new URL("../../", import.meta.url));
-const PAGE_DIRECTORY = fileURLToPath(new URL("page", import.meta.url));
+const PAGE_SEEN_FROM_TAURI = "../e2e/updates/page";
 const KEY_FILE = join(WORK_DIRECTORY, "updater.key");
 const KEY_PASSWORD = "throwaway";
 
@@ -20,7 +20,7 @@ export function createUpdaterKey(): void {
 export function buildVersion(version: string, endpoint: string, ...args: string[]): void {
   const config = {
     version,
-    build: { beforeBuildCommand: "", frontendDist: PAGE_DIRECTORY },
+    build: { beforeBuildCommand: "", frontendDist: PAGE_SEEN_FROM_TAURI },
     app: { withGlobalTauri: true, security: { csp: null } },
     bundle: { createUpdaterArtifacts: true },
     plugins: {
