@@ -1,4 +1,6 @@
-use super::{Outbox, RunServer, UploadSummary, upload_waiting};
+use super::super::error::RunError;
+use super::{Outbox, UploadSummary, upload_waiting};
+use crate::shared::{server::GameServer, session::Session};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -8,6 +10,7 @@ use axum::{
 };
 use codename_run_api_contract::{FinishedRun, PLAYERS_PATH, RUN_PATH, RunId};
 use codename_run_recorder::RunStore;
+use semver::Version;
 use serde_json::json;
 use std::{
     fs,
@@ -22,6 +25,7 @@ const FINISHED_RUN: &str = r#"{"type":"started","atMs":1000,"formatVersion":1,"p
 "#;
 const FIRST: RunId = RunId::from_u128(1);
 const SECOND: RunId = RunId::from_u128(2);
+const START_CODE: RunId = RunId::from_u128(3);
 
 #[derive(Default)]
 struct Received {
@@ -36,7 +40,7 @@ type SharedReceived = Arc<Mutex<Received>>;
 
 struct Setup {
     outbox: Outbox,
-    server: RunServer,
+    server: GameServer,
     received: SharedReceived,
     store: RunStore,
     _directory: TempDir,
@@ -56,7 +60,11 @@ impl Setup {
         let directory = TempDir::new().unwrap();
         Self {
             outbox: Outbox::open(directory.path()).unwrap(),
-            server: RunServer::new(&url),
+            server: GameServer::new(
+                Some(&url),
+                Version::new(0, 1, 0),
+                Arc::new(Session::in_directory(directory.path())),
+            ),
             received,
             store: RunStore::open(directory.path()).unwrap(),
             _directory: directory,
@@ -69,6 +77,11 @@ impl Setup {
 
     fn refuse_with(&self, refusal: Option<(u16, &'static str)>) {
         self.received.lock().unwrap().refusal = refusal;
+    }
+
+    fn delete_run(&self, id: RunId) -> Result<(), RunError> {
+        let is_known = self.server.session().token().unwrap().is_some();
+        self.outbox.delete_run(id, is_known)
     }
 
     fn upload(&self) -> UploadSummary {
@@ -119,6 +132,7 @@ const NOTHING_LEFT: UploadSummary = UploadSummary {
 async fn each_finished_run_is_uploaded_once() {
     let setup = Setup::new().await;
     setup.save_run(FIRST, FINISHED_RUN);
+    setup.outbox.save_start_code(FIRST, START_CODE).unwrap();
     let unfinished = FINISHED_RUN.lines().next().unwrap();
     setup.save_run(SECOND, &format!("{unfinished}\n"));
 
@@ -130,6 +144,7 @@ async fn each_finished_run_is_uploaded_once() {
     assert_eq!(received.uploads.len(), 1);
     assert_eq!(received.uploads[0].0, FIRST);
     assert_eq!(received.uploads[0].1.point_count(), 1);
+    assert_eq!(received.uploads[0].1.start_code, Some(START_CODE));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -169,7 +184,7 @@ async fn a_run_deleted_on_the_phone_is_deleted_on_the_server() {
     setup.save_run(FIRST, FINISHED_RUN);
     setup.upload();
 
-    setup.outbox.delete_run(FIRST).unwrap();
+    setup.delete_run(FIRST).unwrap();
     assert_eq!(setup.upload(), NOTHING_LEFT);
     setup.upload();
 
@@ -182,7 +197,7 @@ async fn a_run_deleted_before_any_upload_never_reaches_the_server() {
     let setup = Setup::new().await;
     setup.save_run(FIRST, FINISHED_RUN);
 
-    setup.outbox.delete_run(FIRST).unwrap();
+    setup.delete_run(FIRST).unwrap();
     setup.upload();
 
     let received = setup.received.lock().unwrap();
@@ -195,7 +210,7 @@ async fn a_server_that_does_not_know_runs_yet_gets_everything_later() {
     let setup = Setup::new().await;
     setup.save_run(FIRST, FINISHED_RUN);
     setup.upload();
-    setup.outbox.delete_run(FIRST).unwrap();
+    setup.delete_run(FIRST).unwrap();
     setup.save_run(SECOND, FINISHED_RUN);
     setup.received.lock().unwrap().has_no_run_routes = true;
     assert_eq!(setup.upload().waiting, 1);

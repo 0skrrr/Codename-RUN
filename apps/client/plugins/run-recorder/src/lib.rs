@@ -28,6 +28,8 @@ pub struct RecordRequest {
     pub journal_path: PathBuf,
     pub app_version: String,
     pub format_version: u32,
+    pub activity: String,
+    pub kind: String,
     pub texts: NotificationTexts,
 }
 

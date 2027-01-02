@@ -1,3 +1,4 @@
+use crate::shared::problem::Problem;
 use codename_run_recorder::StoreError;
 use serde::Serialize;
 
@@ -9,6 +10,12 @@ pub enum RunError {
     LocationOff,
     RecorderFailed,
     StorageFailed,
+}
+
+impl From<Problem> for RunError {
+    fn from(_: Problem) -> Self {
+        Self::StorageFailed
+    }
 }
 
 impl From<StoreError> for RunError {

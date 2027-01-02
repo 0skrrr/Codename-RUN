@@ -1,9 +1,9 @@
 use super::{
-    device::{NotificationTexts, RecorderDevice},
+    device::{NotificationTexts, RecorderDevice, RunPlan},
     error::RunError,
     uploads::Outbox,
 };
-use codename_run_api_contract::RunId;
+use codename_run_api_contract::{RunId, TrackSegment};
 use codename_run_recorder::{
     JournalReader, Recording, RecordingState, RunStats, RunStore, StoreError,
 };
@@ -19,6 +19,7 @@ use uuid::Uuid;
 const RECORDER_TIMEOUT: Duration = Duration::from_secs(5);
 const RECORDER_CHECK_INTERVAL: Duration = Duration::from_millis(50);
 const FRESH_POSITION_MS: i64 = 10_000;
+const MAX_SHOWN_ACCURACY_METERS: f64 = 50.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +37,7 @@ pub struct RunStatus {
     pub phase: RunPhase,
     pub has_position: bool,
     pub stats: Option<RunStats>,
+    pub plan: Option<RunPlan>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -44,7 +46,19 @@ pub struct PastRun {
     pub id: RunId,
     pub started_at_ms: i64,
     pub stats: RunStats,
+    pub plan: RunPlan,
+    pub upload: UploadState,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UploadState {
+    Waiting,
+    Uploaded,
+    Refused,
+}
+
+pub type Track = Vec<Vec<[f64; 2]>>;
 
 struct OpenRun {
     id: RunId,
@@ -66,6 +80,7 @@ impl RunStatus {
             phase,
             has_position: false,
             stats: None,
+            plan: None,
         }
     }
 }
@@ -128,10 +143,15 @@ impl RunTracker {
             } else {
                 run.recording.stats()
             }),
+            plan: Some(plan_of(&run.recording)),
         })
     }
 
-    pub fn record(&mut self, texts: NotificationTexts) -> Result<RunStatus, RunError> {
+    pub fn record(
+        &mut self,
+        plan: RunPlan,
+        texts: NotificationTexts,
+    ) -> Result<RunStatus, RunError> {
         if !self.device.status()?.is_location_on {
             return Err(RunError::LocationOff);
         }
@@ -140,7 +160,8 @@ impl RunTracker {
             .open_run
             .as_ref()
             .map_or_else(Uuid::new_v4, |run| run.id);
-        self.device.record(&self.store.journal_path(id), texts)?;
+        self.device
+            .record(&self.store.journal_path(id), plan, texts)?;
         self.wait_until(|tracker| {
             if tracker.open_run.is_none() && tracker.store.journal_path(id).exists() {
                 tracker.open_run = OpenRun::load(&tracker.store, id)?;
@@ -170,19 +191,56 @@ impl RunTracker {
 
     pub fn past_runs(&mut self) -> Result<Vec<PastRun>, RunError> {
         self.refresh()?;
-        let mut runs: Vec<PastRun> = self.past_runs.values().copied().collect();
+        let mut runs: Vec<PastRun> = self
+            .past_runs
+            .values()
+            .map(|run| PastRun {
+                upload: self.upload_state(run.id),
+                ..*run
+            })
+            .collect();
         runs.sort_by_key(|run| std::cmp::Reverse(run.started_at_ms));
         Ok(runs)
     }
 
-    pub fn delete(&mut self, id: RunId) -> Result<(), RunError> {
-        self.outbox.delete_run(id)?;
+    pub fn delete(&mut self, id: RunId, is_known_to_server: bool) -> Result<(), RunError> {
+        self.outbox.delete_run(id, is_known_to_server)?;
         self.past_runs.remove(&id);
         Ok(())
     }
 
     pub fn outbox(&self) -> Arc<Outbox> {
         self.outbox.clone()
+    }
+
+    pub fn open_run_id(&self) -> Option<RunId> {
+        self.open_run.as_ref().map(|run| run.id)
+    }
+
+    pub fn live_track(&mut self) -> Result<Track, RunError> {
+        self.refresh()?;
+        Ok(self
+            .open_run
+            .as_ref()
+            .map(|run| track_of(run.recording.segments()))
+            .unwrap_or_default())
+    }
+
+    pub fn saved_track(&self, id: RunId) -> Result<Option<Track>, RunError> {
+        if !self.past_runs.contains_key(&id) {
+            return Ok(None);
+        }
+        Ok(Some(track_of(self.store.load(id)?.segments())))
+    }
+
+    fn upload_state(&self, id: RunId) -> UploadState {
+        if self.outbox.is_uploaded(id) {
+            UploadState::Uploaded
+        } else if self.outbox.is_refused(id) {
+            UploadState::Refused
+        } else {
+            UploadState::Waiting
+        }
     }
 
     fn load_saved_runs(&mut self) -> Result<(), RunError> {
@@ -216,6 +274,8 @@ impl RunTracker {
                 id,
                 started_at_ms: recording.started_at_ms(),
                 stats: recording.stats(),
+                plan: plan_of(recording),
+                upload: UploadState::Waiting,
             },
         );
     }
@@ -232,6 +292,32 @@ impl RunTracker {
             thread::sleep(RECORDER_CHECK_INTERVAL);
         }
         Ok(())
+    }
+}
+
+pub fn track_of(segments: &[TrackSegment]) -> Track {
+    segments
+        .iter()
+        .map(|segment| {
+            segment
+                .points
+                .iter()
+                .filter(|point| {
+                    point
+                        .accuracy_meters
+                        .is_none_or(|accuracy| accuracy <= MAX_SHOWN_ACCURACY_METERS)
+                })
+                .map(|point| [point.longitude, point.latitude])
+                .collect()
+        })
+        .filter(|segment: &Vec<_>| segment.len() > 1)
+        .collect()
+}
+
+fn plan_of(recording: &Recording) -> RunPlan {
+    RunPlan {
+        activity: recording.activity().unwrap_or_default(),
+        kind: recording.kind().unwrap_or_default(),
     }
 }
 
