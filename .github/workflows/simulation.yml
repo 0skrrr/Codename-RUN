@@ -1,0 +1,81 @@
+name: Simulated players
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: What to play
+        type: choice
+        options: [town, cheaters, honest, takeover, trade, rush, smoke]
+        default: town
+      days:
+        description: Simulated days (empty = as the scenario says)
+        type: string
+      players:
+        description: Number of players (empty = as the scenario says)
+        type: string
+      cheaters:
+        description: Percent of players who cheat (empty = as the scenario says)
+        type: string
+      seed:
+        description: Random seed (the same number gives the same players)
+        type: string
+      language:
+        description: Language of the report
+        type: choice
+        options: [en, cs]
+        default: en
+      more:
+        description: More options, e.g. --setting rules.hexes.maxStrength=5 --option network.lostAnswerPercent=20
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: simulation
+      - run: pnpm --filter @codename-run/admin build
+      - run: cargo build --profile simulation --package codename-run-simulator --locked
+      - name: Play
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          DAYS: ${{ inputs.days }}
+          PLAYERS: ${{ inputs.players }}
+          CHEATERS: ${{ inputs.cheaters }}
+          SEED: ${{ inputs.seed }}
+          REPORT_LANGUAGE: ${{ inputs.language }}
+          MORE: ${{ inputs.more }}
+        run: |
+          set -o pipefail
+          read -ra arguments <<< "$MORE"
+          if [ -n "$DAYS" ]; then arguments+=("--days=$DAYS"); fi
+          if [ -n "$PLAYERS" ]; then arguments+=("--players=$PLAYERS"); fi
+          if [ -n "$CHEATERS" ]; then arguments+=("--cheaters=$CHEATERS"); fi
+          if [ -n "$SEED" ]; then arguments+=("--seed=$SEED"); fi
+          target/simulation/codename-run-simulator run "$SCENARIO" \
+            --language "$REPORT_LANGUAGE" --report simulation-report "${arguments[@]}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: simulation-report
+          path: simulation-report
+          if-no-files-found: ignore
