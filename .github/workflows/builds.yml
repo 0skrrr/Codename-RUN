@@ -9,6 +9,7 @@ on:
       - apps/garmin/**
       - locales/**
       - packages/api-contract/**
+      - packages/run-recorder/**
       - Cargo.*
       - pnpm-lock.yaml
       - rust-toolchain.toml

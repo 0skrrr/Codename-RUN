@@ -1,6 +1,6 @@
 # Runs
 
-Status: storing finished runs works. Everything the game does with them is an idea. Every game action starts with a real run (or ride).
+Status: recording on Android and storing finished runs work, but recording has not been tried on a real Galaxy phone yet. Everything the game does with them is an idea. Every game action starts with a real run (or ride).
 
 ## Behaviour
 - Before starting, the player picks a run type: **Territory Run** (capture hexes) or **Trade Route Run** (build a trade route instead).
@@ -14,6 +14,51 @@ Status: storing finished runs works. Everything the game does with them is an id
 ## Open questions
 - Minimum run length to count?
 - Separate rules or balance for cycling?
+
+## Recording on the phone
+Only the Android app records. The computer apps hide the recording screen.
+
+| Part | Where | Job |
+|---|---|---|
+| Recorder | `apps/client/plugins/run-recorder` (Kotlin) | Foreground service that writes GPS points to a file |
+| Run logic | `packages/run-recorder` (Rust) | Reads the file: distance, time, pace, segments, `FinishedRun` |
+| Screen | `apps/client/src-tauri/src/features/runs`, `apps/client/src/features/runs` | Buttons, live numbers, past runs, uploading |
+
+**One file per run.** `<runId>.jsonl` in the app's private `no_backup/runs` folder, so runs are never part of a cloud backup. Every line is one event: `started`, `point`, `paused`, `resumed` or `finished`. Each point is written at once and forced to storage every 10 seconds. A crash can only damage the last line, which is then skipped.
+
+**The recorder runs in its own process.** If the screen part crashes or is swiped away, recording goes on. The two sides share nothing but the file, and only the recorder writes to it while it runs.
+
+**When the phone stops the recorder:** Android usually restarts it, and it then continues the same run. The emulator test showed this with the app open and with the screen off; Samsung may behave differently. If not, the app shows the run as interrupted, and the player continues or finishes it. The missing time becomes a gap between two segments and counts neither time nor distance.
+
+**Time** comes from the phone's steady clock, set once when the recorder starts, so a clock change during a run doesn't matter.
+
+**Finish is only offered in a pause,** so a pocket can't end a run with one touch.
+
+### Distance and pace on screen
+These rules only affect the numbers on the phone. The uploaded track stays raw. The values are starting guesses:
+- Points with a reported accuracy worse than 25 m, or with none, are skipped.
+- Distance grows only after 5 m of movement, so GPS drift while standing adds nothing.
+- Movement faster than 12 m/s is treated as a GPS jump.
+- Current pace covers the last 30 seconds.
+
+### Samsung
+- Samsung [says](https://developer.samsung.com/mobile/app-management.html) foreground services work as intended from One UI 6 on, for apps that target Android 14 or newer. This app does. Older phones have no such promise.
+- The help text under Start opens Samsung's list of apps that never sleep, or the app's settings on other phones.
+- GPS comes straight from the phone's receiver, without Google Play services.
+
+### Uploading
+The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. It registers a player with the first finished run and keeps the token next to the runs. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token, and with it the access to uploaded runs, until players can sign in.
+
+### Testing
+- `cargo test -p codename-run-recorder -p codename-run-client` covers the run logic, crashes and uploading.
+- The `Android recording` workflow records a run on an Android emulator: two minutes with the screen off in deep sleep, a crash of the app, crashes of the recorder, a pause, and an upload to a real server. An emulator doesn't have Samsung's battery management.
+
+Checklist for a real Galaxy phone, noting the model, One UI version, battery used and longest gap:
+1. One hour with the screen off and normal settings.
+2. One hour with the screen off and power saving on.
+3. Swipe the app away during a run, then open it again.
+4. Thirty minutes in airplane mode, then connect and check the upload.
+5. Compare the distance with a watch or a measured route.
 
 ## Run format
 The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs`. `FinishedRun::check()` holds the server's rules, so the app can test a run before uploading it.

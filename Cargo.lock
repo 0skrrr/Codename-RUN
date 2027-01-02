@@ -469,16 +469,31 @@ dependencies = [
  "axum",
  "codename-run-api",
  "codename-run-api-contract",
+ "codename-run-recorder",
  "semver",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-app-installer",
+ "tauri-plugin-run-recorder",
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
  "ureq",
+ "uuid",
+]
+
+[[package]]
+name = "codename-run-recorder"
+version = "0.0.1"
+dependencies = [
+ "codename-run-api-contract",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
 ]
 
 [[package]]
@@ -3867,6 +3882,16 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-app-installer"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
+name = "tauri-plugin-run-recorder"
 version = "0.0.1"
 dependencies = [
  "serde",
