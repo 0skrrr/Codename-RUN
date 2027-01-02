@@ -32,4 +32,8 @@ export class UpdateServer {
   hasRequest(path: string): boolean {
     return this.#requests.includes(path);
   }
+
+  forgetRequests(): void {
+    this.#requests.length = 0;
+  }
 }
