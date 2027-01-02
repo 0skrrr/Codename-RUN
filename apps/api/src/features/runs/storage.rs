@@ -1,10 +1,14 @@
-use crate::shared::api_error::ApiError;
+use crate::{
+    features::scoring::ResultRow,
+    shared::{
+        api_error::ApiError,
+        text_codes::{from_text, to_text},
+    },
+};
 use axum::body::Bytes;
 use codename_run_api_contract::{
     ErrorCode, FinishedRun, PlayerId, RunCursor, RunId, RunList, RunSummary,
 };
-use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
 use sqlx::{FromRow, PgPool, PgTransaction};
 
 const RUNS_PER_PAGE: usize = 50;
@@ -25,13 +29,14 @@ const INSERT_RUN: &str = "
         started_at_ms, finished_at_ms, point_count, original_recording
     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ";
+const EXPECT_RESULT: &str = "INSERT INTO run_results (player_id, run_id) VALUES ($1, $2)";
 const LIST_RUNS: &str = "
-    SELECT run_id, platform, app_version, started_at_ms, finished_at_ms, point_count,
-        (extract(epoch FROM uploaded_at) * 1000)::bigint AS uploaded_at_ms
-    FROM runs
+    SELECT runs.run_id, platform, app_version, started_at_ms, finished_at_ms, point_count,
+        (extract(epoch FROM uploaded_at) * 1000)::bigint AS uploaded_at_ms, run_results.*
+    FROM runs JOIN run_results USING (player_id, run_id)
     WHERE player_id = $1
-        AND ($2::bigint IS NULL OR (started_at_ms, run_id) < ($2, $3))
-    ORDER BY started_at_ms DESC, run_id DESC
+        AND ($2::bigint IS NULL OR (runs.started_at_ms, runs.run_id) < ($2, $3))
+    ORDER BY runs.started_at_ms DESC, runs.run_id DESC
     LIMIT $4
 ";
 const DELETE_RUN: &str = "DELETE FROM runs WHERE player_id = $1 AND run_id = $2";
@@ -141,6 +146,11 @@ async fn insert(
         .bind(recording.as_ref())
         .execute(&mut **transaction)
         .await?;
+    sqlx::query(EXPECT_RESULT)
+        .bind(player_id)
+        .bind(run_id)
+        .execute(&mut **transaction)
+        .await?;
     Ok(())
 }
 
@@ -209,6 +219,8 @@ struct RunRow {
     finished_at_ms: i64,
     point_count: i32,
     uploaded_at_ms: i64,
+    #[sqlx(flatten)]
+    result: ResultRow,
 }
 
 impl TryFrom<RunRow> for RunSummary {
@@ -223,16 +235,7 @@ impl TryFrom<RunRow> for RunSummary {
             finished_at_ms: row.finished_at_ms,
             point_count: row.point_count.try_into().map_err(ApiError::unavailable)?,
             uploaded_at_ms: row.uploaded_at_ms,
+            result: Some(row.result.try_into()?),
         })
     }
-}
-
-fn to_text(value: impl Serialize) -> Result<String, ApiError> {
-    serde_json::to_value(value)
-        .and_then(serde_json::from_value)
-        .map_err(ApiError::unavailable)
-}
-
-fn from_text<T: DeserializeOwned>(text: String) -> Result<T, ApiError> {
-    serde_json::from_value(Value::String(text)).map_err(ApiError::unavailable)
 }

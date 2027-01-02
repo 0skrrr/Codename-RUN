@@ -27,6 +27,7 @@ fn point_at(second: i64, meters_north: f64) -> TrackPoint {
         altitude_accuracy_meters: None,
         speed_meters_per_second: None,
         bearing_degrees: None,
+        steps_per_minute: None,
         is_mock: false,
     }
 }

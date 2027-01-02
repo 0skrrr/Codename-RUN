@@ -1,14 +1,29 @@
+mod accounts;
+mod client;
 mod errors;
+mod moderation;
 mod players;
+mod results;
 mod runs;
+mod territory;
+mod trade;
+mod watches;
 
+pub use accounts::*;
+pub use client::{CLIENT_HEADER, Client};
 pub use errors::{ErrorCode, ErrorResponse};
+pub use moderation::*;
 pub use players::{PLAYERS_PATH, PlayerId, RegisteredPlayer};
+pub use results::*;
 pub use runs::{
-    FinishedRun, ListRunsQuery, MAX_RUN_BYTES, MAX_RUN_POINTS, RUN_FORMAT_VERSION, RUN_PATH,
-    RUNS_PATH, RunCursor, RunId, RunList, RunProblem, RunSummary, TrackPoint, TrackSegment,
-    run_path,
+    Activity, FinishedRun, ListRunsQuery, MAX_RUN_BYTES, MAX_RUN_POINTS, RUN_FORMAT_VERSION,
+    RUN_PATH, RUNS_PATH, RunCursor, RunId, RunKind, RunList, RunProblem, RunSummary, TrackPoint,
+    TrackSegment, run_path,
 };
+pub use territory::*;
+pub use trade::*;
+pub use watches::*;
+
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +36,33 @@ pub enum Platform {
     Macos,
     Windows,
     Linux,
+    Garmin,
+}
+
+impl Platform {
+    pub const ALL: [Self; 5] = [
+        Self::Android,
+        Self::Macos,
+        Self::Windows,
+        Self::Linux,
+        Self::Garmin,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Android => "android",
+            Self::Macos => "macos",
+            Self::Windows => "windows",
+            Self::Linux => "linux",
+            Self::Garmin => "garmin",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|platform| platform.name() == name)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -40,7 +40,7 @@ try {
   console.log(`Updated from ${OLD_VERSION} to ${NEW_VERSION} and opened`);
 } catch (error) {
   console.log(readWindow());
-  console.log(adb("logcat", "-d", "-t", "300"));
+  console.log(appLog());
   throw error;
 } finally {
   server.close();
@@ -71,6 +71,11 @@ function readWindow(): string {
   } catch {
     return "";
   }
+}
+
+function appLog(): string {
+  const user = /\buid=(\d+)/.exec(adb("shell", "dumpsys", "package", APP_ID))?.[1];
+  return adb("logcat", "-d", ...(user ? [`--uid=${user}`] : ["-t", "500"]));
 }
 
 function adb(...args: string[]): string {

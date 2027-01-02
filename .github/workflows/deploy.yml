@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - .github/workflows/deploy.yml
+      - apps/admin/**
       - apps/api/**
-      - packages/api-contract/**
+      - apps/client/**
+      - locales/**
+      - packages/**
       - Cargo.*
       - rust-toolchain.toml
 
@@ -35,9 +38,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: ./.github/actions/setup
         with:
-          shared-key: server
+          rust-cache-key: server
+      - name: Build the pages inside the server
+        run: pnpm --filter @codename-run/admin --filter @codename-run/client build
       - run: rustup target add "$TARGET"
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
       - name: Sign the new version
