@@ -3,10 +3,11 @@ mod shared;
 
 use axum::{Router, middleware, routing::get};
 use codename_run_api_contract::COMPATIBILITY_PATH;
+pub use features::moderation;
 use features::{
-    admin,
-    compatibility::{MinimumVersions, check_compatibility},
-    live_settings, players, runs,
+    admin, bases,
+    compatibility::{MinimumVersions, check_compatibility, for_supported_clients},
+    game, live_settings, map, players, runs, territory, trade_routes, website,
 };
 use shared::security_headers::add_security_headers;
 pub use shared::{base_path::BasePath, database::Database};
@@ -23,14 +24,42 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
     let routes = Router::new()
         .route(HEALTH_PATH, get(health))
         .route(COMPATIBILITY_PATH, get(check_compatibility))
-        .with_state(minimum_versions)
-        .merge(players::routes(database.clone()))
+        .with_state(minimum_versions.clone())
+        .merge(map::routes())
+        .merge(players::registration_routes(database.clone()))
         .merge(runs::routes(database.clone()))
+        .merge(for_supported_clients(
+            game_routes(&database),
+            minimum_versions,
+        ))
         .merge(live_settings::routes(database.clone()))
+        .merge(website::routes(website_api(&database), base_path))
         .merge(admin::routes(database, base_path));
     Ok(base_path
         .mount(routes)
         .layer(middleware::map_response(add_security_headers)))
+}
+
+fn website_api(database: &Database) -> Router {
+    game_routes(database)
+        .merge(map::routes())
+        .merge(players::registration_routes(database.clone()))
+        .merge(runs::routes(database.clone()))
+        .merge(live_settings::routes(database.clone()))
+}
+
+fn game_routes(database: &Database) -> Router {
+    players::routes(database.clone())
+        .merge(runs::game_routes(database.clone()))
+        .merge(territory::routes(database.clone()))
+        .merge(bases::routes(database.clone()))
+        .merge(trade_routes::routes(database.clone()))
+}
+
+pub async fn advance_game(database: &Database) -> Result<(), String> {
+    game::advance(database)
+        .await
+        .map_err(|error| format!("the game did not advance: {error:?}"))
 }
 
 async fn health() -> &'static str {

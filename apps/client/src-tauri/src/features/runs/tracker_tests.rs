@@ -1,5 +1,5 @@
 use super::{
-    device::{NotificationTexts, RecorderDevice, RecorderStatus},
+    device::{NotificationTexts, RecorderDevice, RecorderStatus, RunPlan},
     error::RunError,
     tracker::{RunPhase, RunTracker},
 };
@@ -15,6 +15,9 @@ const STARTED: &str =
     r#"{"type":"started","atMs":1000,"formatVersion":1,"platform":"android","appVersion":"0.0.1"}"#;
 const POINT: &str =
     r#"{"type":"point","recordedAtMs":61000,"latitude":49.2,"longitude":17.6,"isMock":false}"#;
+
+const LATER_POINT: &str =
+    r#"{"type":"point","recordedAtMs":61000,"latitude":49.2,"longitude":17.61,"isMock":false}"#;
 
 #[derive(Default)]
 struct Phone {
@@ -72,7 +75,12 @@ impl RecorderDevice for FakeRecorder {
         Ok(true)
     }
 
-    fn record(&self, journal_path: &Path, _texts: NotificationTexts) -> Result<(), RunError> {
+    fn record(
+        &self,
+        journal_path: &Path,
+        _plan: RunPlan,
+        _texts: NotificationTexts,
+    ) -> Result<(), RunError> {
         let is_new = !journal_path.exists();
         {
             let mut phone = self.0.lock().unwrap();
@@ -123,10 +131,21 @@ fn a_run_goes_from_start_through_pause_to_the_list() {
     let mut tracker = phone.open_tracker();
     assert_eq!(tracker.status().unwrap().phase, RunPhase::Idle);
 
-    assert_eq!(tracker.record(texts()).unwrap().phase, RunPhase::Recording);
+    assert_eq!(
+        tracker.record(RunPlan::default(), texts()).unwrap().phase,
+        RunPhase::Recording
+    );
     phone.write(POINT);
+    phone.write(LATER_POINT);
+    assert_eq!(
+        tracker.live_track().unwrap(),
+        [vec![[17.6, 49.2], [17.61, 49.2]]]
+    );
     assert_eq!(tracker.pause().unwrap().phase, RunPhase::Paused);
-    assert_eq!(tracker.record(texts()).unwrap().phase, RunPhase::Recording);
+    assert_eq!(
+        tracker.record(RunPlan::default(), texts()).unwrap().phase,
+        RunPhase::Recording
+    );
     tracker.pause().unwrap();
     assert_eq!(tracker.finish().unwrap().phase, RunPhase::Idle);
 
@@ -139,7 +158,10 @@ fn a_run_goes_from_start_through_pause_to_the_list() {
 fn a_run_killed_by_the_phone_can_be_continued_after_reopening_the_app() {
     let directory = TempDir::new().unwrap();
     let phone = FakeRecorder::new(&directory);
-    phone.open_tracker().record(texts()).unwrap();
+    phone
+        .open_tracker()
+        .record(RunPlan::default(), texts())
+        .unwrap();
     phone.write(POINT);
     phone.kill();
 
@@ -148,7 +170,10 @@ fn a_run_killed_by_the_phone_can_be_continued_after_reopening_the_app() {
     let status = reopened.status().unwrap();
     assert_eq!(status.phase, RunPhase::Interrupted);
     assert_eq!(status.stats.unwrap().duration_ms, 60_000);
-    assert_eq!(reopened.record(texts()).unwrap().phase, RunPhase::Recording);
+    assert_eq!(
+        reopened.record(RunPlan::default(), texts()).unwrap().phase,
+        RunPhase::Recording
+    );
     reopened.finish().unwrap();
     assert_eq!(reopened.past_runs().unwrap().len(), 1);
 }
@@ -158,7 +183,7 @@ fn a_run_killed_by_the_phone_can_be_finished_without_the_recorder() {
     let directory = TempDir::new().unwrap();
     let phone = FakeRecorder::new(&directory);
     let mut tracker = phone.open_tracker();
-    tracker.record(texts()).unwrap();
+    tracker.record(RunPlan::default(), texts()).unwrap();
     phone.write(POINT);
     phone.kill();
 
@@ -166,7 +191,7 @@ fn a_run_killed_by_the_phone_can_be_finished_without_the_recorder() {
 
     let runs = tracker.past_runs().unwrap();
     assert_eq!(runs[0].stats.duration_ms, 60_000);
-    tracker.delete(runs[0].id).unwrap();
+    tracker.delete(runs[0].id, false).unwrap();
     assert!(tracker.past_runs().unwrap().is_empty());
 }
 
@@ -177,12 +202,15 @@ fn nothing_starts_when_location_is_off_or_the_recorder_fails() {
     let mut tracker = phone.open_tracker();
 
     phone.0.lock().unwrap().is_location_off = true;
-    assert_eq!(tracker.record(texts()).unwrap_err(), RunError::LocationOff);
+    assert_eq!(
+        tracker.record(RunPlan::default(), texts()).unwrap_err(),
+        RunError::LocationOff
+    );
 
     phone.0.lock().unwrap().is_location_off = false;
     phone.0.lock().unwrap().is_broken = true;
     assert_eq!(
-        tracker.record(texts()).unwrap_err(),
+        tracker.record(RunPlan::default(), texts()).unwrap_err(),
         RunError::RecorderFailed
     );
     assert_eq!(tracker.status().unwrap().phase, RunPhase::Idle);

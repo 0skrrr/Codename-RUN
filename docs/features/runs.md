@@ -1,19 +1,23 @@
 # Runs
 
-Status: recording on Android and storing finished runs work, but recording has not been tried on a real Galaxy phone yet. Everything the game does with them is an idea. Every game action starts with a real run (or ride).
+Status: recording, storing and scoring runs work, but recording has not been tried on a real Galaxy phone yet.
 
-## Behaviour
-- Before starting, the player picks a run type: **Territory Run** (capture hexes) or **Trade Route Run** (build a trade route instead).
-- The app records the GPS track, including offline.
-- When the run ends, the track is uploaded and the server decides what it earned.
+## From a run to the map
+1. The player picks an activity (`run` or `ride`) and a kind: `territory` captures [hexes](territory.md), `tradeRoute` builds a [trade route](trade-routes.md) instead.
+2. The phone records, also offline. If it is online at the start, it asks `POST /v1/run-starts` for a start code and sends it with the run.
+3. After the upload the server [checks](anti-cheat.md) the run and changes the map in the same request, or within a minute when that fails.
+4. `GET /v1/runs/{runId}/result` tells what the run earned. The run list has the same in `result`.
 
-## Rules
-- The server is authoritative. Tracks are checked for impossible speed, teleport jumps and mock-location flags before anything is awarded.
-- Cycling vs running: open question whether they earn the same.
+**The server decides everything.** It calculates the distance itself and ignores anything the app might claim.
 
-## Open questions
-- Minimum run length to count?
-- Separate rules or balance for cycling?
+| Result | Meaning |
+|---|---|
+| `processing` | Not scored yet |
+| `counted` | The map changed |
+| `held` | An admin decides. The map has not changed |
+| `rejected` | Counts for nothing. `reason` says why |
+
+Runs of the first release, stored before scoring existed, are scored when the server is updated. They count as runs, with the time they were uploaded.
 
 ## Recording on the phone
 Only the Android app records. The computer apps hide the recording screen.
@@ -22,7 +26,11 @@ Only the Android app records. The computer apps hide the recording screen.
 |---|---|---|
 | Recorder | `apps/client/plugins/run-recorder` (Kotlin) | Foreground service that writes GPS points to a file |
 | Run logic | `packages/run-recorder` (Rust) | Reads the file: distance, time, pace, segments, `FinishedRun` |
-| Screen | `apps/client/src-tauri/src/features/runs`, `apps/client/src/features/runs` | Buttons, live numbers, past runs, uploading |
+| Screen | `apps/client/src-tauri/src/features/runs`, `apps/client/src/features/runs` | Buttons, live numbers and track, past runs, uploading |
+
+**Steps.** The recorder adds the steps per minute of the last 20 seconds to each point, which the server uses against cheating. Android asks the player for the "physical activity" permission for it. Without the permission or a step sensor the run is recorded without steps.
+
+**The start code** is fetched in the background, so a slow connection never delays the start. It is kept as `<runId>.start-code` next to the run.
 
 **One file per run.** `<runId>.jsonl` in the app's private `no_backup/runs` folder, so runs are never part of a cloud backup. Every line is one event: `started`, `point`, `paused`, `resumed` or `finished`. Each point is written at once and forced to storage every 10 seconds. A crash can only damage the last line, which is then skipped.
 
@@ -43,11 +51,11 @@ These rules only affect the numbers on the phone. The uploaded track stays raw. 
 
 ### Samsung
 - Samsung [says](https://developer.samsung.com/mobile/app-management.html) foreground services work as intended from One UI 6 on, for apps that target Android 14 or newer. This app does. Older phones have no such promise.
-- The help text under Start opens Samsung's list of apps that never sleep, or the app's settings on other phones.
+- The help text, shown when a recording was interrupted and under "You", opens Samsung's list of apps that never sleep, or the app's settings on other phones.
 - GPS comes straight from the phone's receiver, without Google Play services.
 
 ### Uploading
-The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. It registers a player with the first finished run and keeps the token next to the runs. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token, and with it the access to uploaded runs, until players can sign in.
+The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. If the player skipped the sign-in while offline, it registers a player first. Admins can stop uploads with `app.switches.uploadsEnabled`; runs then wait on the phone. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token. Players with an account can sign in again.
 
 ### Testing
 - `cargo test -p codename-run-recorder -p codename-run-client` covers the run logic, crashes and uploading.
@@ -70,6 +78,8 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
   "appVersion": "0.0.1",
   "startedAtMs": 1798700000000,
   "finishedAtMs": 1798700010000,
+  "activity": "run",
+  "kind": "territory",
   "segments": [{
     "startedAtMs": 1798700000000,
     "endedAtMs": 1798700010000,
@@ -83,6 +93,7 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
       "altitudeAccuracyMeters": 2.0,
       "speedMetersPerSecond": 3.1,
       "bearingDegrees": 90.5,
+      "stepsPerMinute": 165,
       "isMock": false
     }]
   }]
@@ -94,7 +105,8 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
 - Points are raw. Inaccurate and mocked points are sent too, because the server must see them.
 - A value the phone does not know is left out. Only `recordedAtMs`, `latitude`, `longitude` and `isMock` are required in a point.
 - `platform` and `appVersion` describe the app that recorded the run, not the one that uploads it.
-- Activity, run type, steps and distance are missing on purpose. The first two depend on open rules, and the server will calculate distance itself.
+- `activity`, `kind` and `startCode` of the run, and `stepsPerMinute` of a point, are optional. Without them a run counts as a territory run on foot with unknown steps.
+- Distance is missing on purpose, because the server calculates it.
 - **Changing the format:** the server rejects unknown fields, so deploy a server that knows a new optional field before an app sends it. Any other change needs a new `formatVersion`, and the server must keep reading the old ones.
 
 ## API
@@ -105,7 +117,9 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
 | `PUT /v1/runs/{runId}` | `201` stored, `200` already stored |
 | `GET /v1/runs` | 50 runs without their points, newest start first. `next` is the value for `?before=` on the next page, or `null` |
 | `GET /v1/runs/{runId}` | The recording, byte for byte as it was uploaded |
-| `DELETE /v1/runs/{runId}` | `204`, also when repeated |
+| `DELETE /v1/runs/{runId}` | `204`, also when repeated. Captured hexes stay |
+| `GET /v1/runs/{runId}/result` | What the run earned |
+| `POST /v1/run-starts` | A start code |
 
 Errors are `{"code": "…"}`:
 
@@ -132,7 +146,7 @@ A run has at most 100,000 points (about 27 hours at one per second) and 32 MiB. 
 - PostgreSQL, tables `players`, `runs` and `deleted_runs`. Migrations are in `apps/api/db/migrations`, each with a file that undoes it, and run when the server first reaches the database.
 - `original_recording` is the uploaded file itself. The other columns are read from it for the list.
 - Without `DATABASE_URL`, or while the database is down, the server still starts and answers the version and health checks. Run requests get a `503`.
-- No PostGIS column yet, because nothing asks a geographic question. It can be filled from the recordings later.
+- Scoring results are in `run_results`, one row per run.
 - **Not decided:** how long recordings are kept. They show where a player lives. For now they stay until the player deletes them.
 
 ## Run it locally

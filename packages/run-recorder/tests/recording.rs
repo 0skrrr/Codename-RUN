@@ -1,6 +1,6 @@
 #![allow(clippy::expect_used)]
 
-use codename_run_api_contract::{Platform, RUN_FORMAT_VERSION, TrackPoint};
+use codename_run_api_contract::{Activity, Platform, RUN_FORMAT_VERSION, RunKind, TrackPoint};
 use codename_run_recorder::{JournalEntry, Recording, RecordingState, StartedEntry};
 use semver::Version;
 
@@ -13,6 +13,8 @@ fn started() -> JournalEntry {
         format_version: RUN_FORMAT_VERSION,
         platform: Platform::Android,
         app_version: Version::new(0, 0, 1),
+        activity: Some(Activity::Ride),
+        kind: Some(RunKind::TradeRoute),
     })
 }
 

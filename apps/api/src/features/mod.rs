@@ -1,5 +1,14 @@
 pub mod admin;
+pub mod bases;
 pub mod compatibility;
+pub mod game;
 pub mod live_settings;
+pub mod map;
+pub mod moderation;
 pub mod players;
 pub mod runs;
+pub mod scoring;
+pub mod strategic_points;
+pub mod territory;
+pub mod trade_routes;
+pub mod website;

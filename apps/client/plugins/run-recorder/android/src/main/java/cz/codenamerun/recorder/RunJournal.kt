@@ -11,7 +11,10 @@ import java.io.RandomAccessFile
 
 enum class JournalEnd { MISSING, RECORDING, PAUSED, FINISHED }
 
-class RunJournal(private val session: RecordingSession) : Closeable {
+class RunJournal(
+    private val session: RecordingSession,
+    private val stepsPerMinute: () -> Double?,
+) : Closeable {
     private val clock = RunClock(session.journalFile.lastModified())
     private val output = FileOutputStream(session.journalFile, true)
     private var syncedAtMs = 0L
@@ -24,7 +27,9 @@ class RunJournal(private val session: RecordingSession) : Closeable {
         entry("started")
             .put("formatVersion", session.formatVersion)
             .put("platform", "android")
-            .put("appVersion", session.appVersion),
+            .put("appVersion", session.appVersion)
+            .put("activity", session.activity)
+            .put("kind", session.kind),
     )
 
     fun paused() = event(entry("paused"))
@@ -65,6 +70,7 @@ class RunJournal(private val session: RecordingSession) : Closeable {
         }
         if (location.hasSpeed()) putMeasured("speedMetersPerSecond", location.speed)
         if (location.hasBearing()) putMeasured("bearingDegrees", location.bearing)
+        stepsPerMinute()?.let { put("stepsPerMinute", it) }
         put("isMock", LocationCompat.isMock(location))
     }
 

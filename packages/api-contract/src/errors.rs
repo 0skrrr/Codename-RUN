@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub enum ErrorCode {
     InvalidRequest,
+    MapAreaNotFound,
     Unauthorized,
     RunNotFound,
     RunConflict,
@@ -33,6 +34,8 @@ pub enum ErrorCode {
     OverCapacity,
     ShipmentTooSmall,
     NoHolidayLeft,
+    AlreadyDecided,
+    PointNotFound,
     Unavailable,
     #[serde(other)]
     Unknown,

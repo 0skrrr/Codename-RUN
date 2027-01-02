@@ -6,6 +6,7 @@ import en from "../../../locales/en.json" with { type: "json" };
 import type { Setting, SettingGroup } from "../src/features/settings/types.ts";
 
 const CATALOG_FOLDER = new URL("../../../packages/live-settings/catalog/", import.meta.url);
+const LOOKS_FILE = "looks.json";
 const SOURCE_FOLDER = new URL("../src/", import.meta.url);
 const USED_KEY = /\bt\("(admin\.[^"]+)"/g;
 const locales: Record<string, Record<string, string>> = { en, cs };
@@ -13,7 +14,8 @@ const locales: Record<string, Record<string, string>> = { en, cs };
 type CatalogGroup = Omit<SettingGroup, "settings"> & { settings: readonly (Setting & { name: string })[] };
 
 function catalogKeys(): string[] {
-  return readdirSync(CATALOG_FOLDER).flatMap((file) => {
+  const files = readdirSync(CATALOG_FOLDER).filter((file) => file !== LOOKS_FILE);
+  return files.flatMap((file) => {
     const catalog = JSON.parse(readFileSync(new URL(file, CATALOG_FOLDER), "utf8")) as { groups: CatalogGroup[] };
     return catalog.groups.flatMap((group) => {
       const id = group.id.replace("{mode}.", "");

@@ -2,7 +2,7 @@ use crate::{
     distance::{DistanceMeter, pace_seconds_per_km},
     journal::{JournalEntry, StartedEntry},
 };
-use codename_run_api_contract::{FinishedRun, TrackPoint, TrackSegment};
+use codename_run_api_contract::{Activity, FinishedRun, RunKind, TrackPoint, TrackSegment};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -94,6 +94,18 @@ impl Recording {
         self.last_saved_ms
     }
 
+    pub fn activity(&self) -> Option<Activity> {
+        self.started.activity
+    }
+
+    pub fn kind(&self) -> Option<RunKind> {
+        self.started.kind
+    }
+
+    pub fn segments(&self) -> &[TrackSegment] {
+        &self.segments
+    }
+
     pub fn last_point(&self) -> Option<&TrackPoint> {
         self.segments.last()?.points.last()
     }
@@ -116,8 +128,8 @@ impl Recording {
             app_version: self.started.app_version,
             started_at_ms: self.started.at_ms,
             finished_at_ms: self.last_saved_ms,
-            activity: None,
-            kind: None,
+            activity: self.started.activity,
+            kind: self.started.kind,
             start_code: None,
             segments: self.segments,
         })

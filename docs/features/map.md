@@ -1,15 +1,30 @@
 # Map and hex grid
 
-Status: prototyping the base map and testing hex visuals in the hex lab. See [ADR 0003](../decisions/0003-hex-overlay-on-osm.md).
+Status: the app draws the game map described under [Game map in the app](#game-map-in-the-app). The prototype and its hex lab stay for trying ideas. See [ADR 0003](../decisions/0003-hex-overlay-on-osm.md).
 
-## Behaviour
-- Normal OpenStreetMap-style base map.
-- Hex grid drawn on top, computed for the visible area with H3.
-- Owned hexes coloured by owner; strategic points and bases drawn as icons.
+## Game map in the app
+`GameMap` in `apps/client/src/features/map` draws everything on one MapLibre map. It needs no server and no Tauri, so the map viewer can use it too.
 
-## Open questions
-- Hex size. The team's favourite reference is street-level hexes (H3 resolution 11 or 12). Decide by prototyping.
-- What zoomed-out views show (merged areas instead of single hexes).
+- **The town is a game board.** Every ground hex has one colour: forest, green, built, water or open. Roads and paths lie on top, with street names when zoomed in.
+- **Territory** is drawn as whole areas with a soft glowing border. Zoomed in, every hex shows its strength. Your land always has the same colour. Rivals get colours that differ from their neighbours and stay the same while the map moves.
+- **Trade routes** are chains of hexes on the same map. A bigger hex carries more per day.
+- **Zoomed out**, hexes merge into bigger ones. A big hex gets a colour when more than half of it is claimed; the biggest owner wins. Your own land always shows.
+- **All colours and sizes come from the [live settings](live-settings.md)** (`theme.*.map`). Changing them needs no new app.
+
+### Map data
+One town is one file, `apps/api/map-areas/<id>.json.gz`, built into the server and served at `GET /v1/map/areas/{id}`. Zlín has 635 KB. The app downloads it once and again when its version changes, so the map works offline and never loads anything from other servers.
+
+Make it from the converted data (about half a minute):
+```bash
+node packages/osm/src/cli/pack.ts data/geojson/zlin-district apps/api/map-areas/zlin.json.gz
+```
+- `terrain`: for each H3 hex of resolution 7, one digit per resolution 11 hex inside it.
+- `roads`: class, name and the line as steps from point to point.
+
+The data is © OpenStreetMap contributors under the ODbL. The app shows this on the map.
+
+### What the app asks for
+It asks for the visible box plus a margin, every 30 seconds and after every move. Small boxes come as single hexes, bigger ones as counts per bigger hex.
 
 ## Map data prototype
 

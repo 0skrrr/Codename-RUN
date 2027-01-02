@@ -1,10 +1,46 @@
+use crate::shared::api_error::ApiError;
+use codename_run_api_contract::{PlayerId, Secret};
 use sha2::{Digest, Sha256};
+use sqlx::PgExecutor;
 use std::fmt::Write;
 
 const TOKEN_BYTES: usize = 32;
 const TOKEN_CHARACTERS: usize = TOKEN_BYTES * 2;
 
+const INSERT_TOKEN: &str =
+    "INSERT INTO player_tokens (token_hash, player_id, device) VALUES ($1, $2, $3)";
+
 pub struct PlayerToken(String);
+
+#[derive(Clone, Copy)]
+pub enum Device {
+    App,
+    Watch,
+}
+
+impl Device {
+    fn name(self) -> &'static str {
+        match self {
+            Self::App => "app",
+            Self::Watch => "watch",
+        }
+    }
+}
+
+pub async fn issue(
+    executor: impl PgExecutor<'_>,
+    player_id: PlayerId,
+    device: Device,
+) -> Result<Secret, ApiError> {
+    let token = PlayerToken::generate().map_err(ApiError::unavailable)?;
+    sqlx::query(INSERT_TOKEN)
+        .bind(token.hash())
+        .bind(player_id)
+        .bind(device.name())
+        .execute(executor)
+        .await?;
+    Ok(Secret(token.into_text()))
+}
 
 impl PlayerToken {
     pub fn generate() -> Result<Self, getrandom::Error> {

@@ -1,0 +1,15 @@
+DROP FUNCTION meters_between;
+DROP TABLE shipments;
+DROP TABLE trade_routes;
+DROP TABLE trade_runners;
+DROP TABLE trade_hexes;
+DROP TABLE bases;
+DROP TABLE point_visits;
+DROP TABLE strategic_points;
+DROP TABLE hex_changes;
+DROP TABLE hex_visits;
+DROP TABLE hexes;
+DROP TABLE accepted_runs;
+DROP TABLE run_results;
+DROP TABLE run_starts;
+DROP TABLE game_state;

@@ -1,12 +1,15 @@
 package cz.codenamerun.recorder
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
@@ -25,6 +28,7 @@ class RunRecorderService : Service(), LocationListenerCompat {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
     }
+    private val stepCounter by lazy { StepCounter(this) }
     private var session: RecordingSession? = null
     private var journal: RunJournal? = null
     private var isTracking = false
@@ -55,6 +59,7 @@ class RunRecorderService : Service(), LocationListenerCompat {
 
     override fun onDestroy() {
         locationManager.removeUpdates(this)
+        stepCounter.stop()
         wakeLock.release()
         worker.execute { journal?.close() }
         worker.shutdown()
@@ -79,7 +84,7 @@ class RunRecorderService : Service(), LocationListenerCompat {
     private fun record(session: RecordingSession) {
         if (isTracking) return
         val isNew = RunJournal.endOf(session.journalFile) == JournalEnd.MISSING
-        val openJournal = journal ?: RunJournal(session).also { journal = it }
+        val openJournal = journal ?: RunJournal(session, stepCounter::stepsPerMinute).also { journal = it }
         session.save(this)
         if (isNew) openJournal.started() else openJournal.resumed()
         startTracking()
@@ -102,6 +107,7 @@ class RunRecorderService : Service(), LocationListenerCompat {
     private fun startTracking() {
         isTracking = true
         wakeLock.acquire()
+        if (canCountSteps()) stepCounter.start()
         val request = LocationRequestCompat.Builder(LOCATION_INTERVAL_MS)
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS)
             .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
@@ -115,9 +121,15 @@ class RunRecorderService : Service(), LocationListenerCompat {
         )
     }
 
+    private fun canCountSteps(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
+            PackageManager.PERMISSION_GRANTED
+
     private fun stopTracking() {
         isTracking = false
         LocationManagerCompat.removeUpdates(locationManager, this)
+        stepCounter.stop()
         wakeLock.release()
     }
 
