@@ -14,8 +14,12 @@ use std::{
     error::Error,
 };
 
-const FINAL_RESULTS: &str =
-    "SELECT player_id, run_id, status, signals, suspicion_points FROM run_results";
+const FINAL_RESULTS: &str = "
+    SELECT player_id, run_id, status, signals, suspicion_points,
+        coalesce(average_kmh >= (rules->'antiCheat'->>'doubtfulRunKmh')::double precision, false)
+            AS is_fast
+    FROM run_results
+";
 const COUNTED: &str = "counted";
 
 #[derive(FromRow)]
@@ -25,6 +29,7 @@ struct FinalResult {
     status: String,
     signals: Json<Vec<Signal>>,
     suspicion_points: i64,
+    is_fast: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -42,6 +47,7 @@ pub struct CheatFinding {
     pub rejected: usize,
     pub held: usize,
     pub counted: usize,
+    pub counted_as_ride: usize,
     pub counted_after_review: usize,
     pub claimed_hexes: i64,
     pub signals: Vec<SignalCount>,
@@ -54,6 +60,7 @@ pub struct HonestFinding {
     pub persona: String,
     pub runs: usize,
     pub counted: usize,
+    pub counted_as_ride: usize,
     pub held: usize,
     pub wrongly_rejected: usize,
     pub ordinary_rejections: usize,
@@ -65,7 +72,7 @@ pub struct HonestFinding {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerFinding {
-    pub label: String,
+    pub number: usize,
     pub persona: String,
     pub cheats: Vec<Cheat>,
     pub activity: Activity,
@@ -133,7 +140,7 @@ fn player_finding(player: &Player, runs: &[UploadedRun], last: Option<&Snapshot>
         .filter(|run| run.player == player.index)
         .collect();
     PlayerFinding {
-        label: format!("{} {}", player.persona_name, player.index + 1),
+        number: player.index + 1,
         persona: player.persona_name.clone(),
         cheats: player.persona.cheats.clone(),
         activity: player.persona.activity,
@@ -153,6 +160,21 @@ fn player_finding(player: &Player, runs: &[UploadedRun], last: Option<&Snapshot>
 fn count_status(runs: &[&UploadedRun], status: RunStatus) -> usize {
     runs.iter()
         .filter(|run| run.first_result.status == status)
+        .count()
+}
+
+fn counted_as_ride(runs: &[&UploadedRun], players: &[Player], results: &Results) -> usize {
+    runs.iter()
+        .filter(|run| run.activity == Activity::Run)
+        .filter(|run| run.first_result.status == RunStatus::Counted)
+        .filter(|run| {
+            let result = results.get(&(players[run.player].id, run.run_id));
+            result.is_some_and(|result| {
+                let lacks_steps = |signal: &Signal| signal.code == SignalCode::MissingSteps;
+                let is_unproven = !run.has_steps && result.is_fast;
+                is_unproven || result.signals.0.iter().any(lacks_steps)
+            })
+        })
         .count()
 }
 
@@ -205,6 +227,7 @@ fn cheat_finding(
         rejected: count_status(runs, RunStatus::Rejected),
         held: count_status(runs, RunStatus::Held),
         counted: count_status(runs, RunStatus::Counted),
+        counted_as_ride: counted_as_ride(runs, players, results),
         counted_after_review: finals
             .iter()
             .filter(|result| result.status == COUNTED)
@@ -245,6 +268,7 @@ fn honest_finding(
         persona: persona.to_owned(),
         runs: runs.len(),
         counted: count_status(runs, RunStatus::Counted),
+        counted_as_ride: counted_as_ride(runs, players, results),
         held: count_status(runs, RunStatus::Held),
         wrongly_rejected,
         ordinary_rejections: rejected - wrongly_rejected,

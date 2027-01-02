@@ -1,14 +1,17 @@
 use clap::{Args, Parser, Subcommand};
 use codename_run_simulator::features::{
+    report::{Texts, goal_lines, write_report},
     scenarios::{Changes, built_in_scenarios, load, persona_catalog},
-    simulation::{Options, play_variant},
+    simulation::{Options, VariantResult, play_variant},
     streets::{Town, pack_streets},
 };
+use futures_util::{StreamExt, TryStreamExt, stream};
 use h3o::LatLng;
 use serde_json::Value;
 use std::{env, error::Error, fs, path::PathBuf, process::ExitCode};
 
 const DATABASE_URL_VARIABLE: &str = "DATABASE_URL";
+const VARIANTS_AT_ONCE: usize = 3;
 
 #[derive(Parser)]
 #[command(about = "Plays Codename RUN with simulated people on a server and database of its own")]
@@ -70,6 +73,12 @@ struct RunArguments {
         help = "Leave the database of the simulation in place, to look into it"
     )]
     keep_database: bool,
+    #[arg(
+        long,
+        default_value_t = VARIANTS_AT_ONCE,
+        help = "Variants played at the same time. Use 1 when you measure speed"
+    )]
+    parallel: usize,
     #[arg(long, help = "Do not print every day")]
     quiet: bool,
 }
@@ -163,14 +172,22 @@ async fn run(arguments: &RunArguments) -> Result<ExitCode, Box<dyn Error>> {
         keeps_database: arguments.keep_database,
         is_quiet: arguments.quiet,
     };
-    let mut variants = Vec::new();
-    for variant in &scenario.variants {
-        variants.push(play_variant(&scenario, variant, &town, &options).await?);
-    }
-    fs::create_dir_all(&arguments.report)?;
-    fs::write(
-        arguments.report.join("results.json"),
-        serde_json::to_vec(&variants)?,
-    )?;
-    Ok(ExitCode::SUCCESS)
+    let variants: Vec<VariantResult> = stream::iter(&scenario.variants)
+        .map(|variant| play_variant(&scenario, variant, &town, &options))
+        .buffered(arguments.parallel.max(1))
+        .try_collect()
+        .await?;
+    let texts = Texts::load(&arguments.language)?;
+    let page = write_report(&arguments.report, &scenario, &town, &variants, &texts)?;
+    println!("{}", goal_lines(&variants, &texts));
+    println!("{}", page.display());
+    let are_goals_met = variants
+        .iter()
+        .flat_map(|variant| &variant.goals)
+        .all(|goal| goal.is_met);
+    Ok(if are_goals_met {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }

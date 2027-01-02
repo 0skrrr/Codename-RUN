@@ -21,7 +21,7 @@ const COUNT_ECONOMY: &str = "
         (SELECT count(*) FROM strategic_points WHERE owner_id IS NOT NULL)
 ";
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Snapshot(pub Vec<(String, usize, i32)>);
 
 #[derive(Debug, Clone, Default, Serialize)]

@@ -42,7 +42,9 @@ fn goal(
 fn caught_percent<'a>(cheats: impl Iterator<Item = &'a CheatFinding> + Clone) -> f64 {
     let runs = cheats.clone().map(|finding| finding.runs).sum();
     percent(
-        cheats.map(|finding| finding.rejected + finding.held).sum(),
+        cheats
+            .map(|finding| finding.rejected + finding.held + finding.counted_as_ride)
+            .sum(),
         runs,
     )
 }

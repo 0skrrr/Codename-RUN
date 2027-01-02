@@ -41,6 +41,7 @@ pub struct VariantResult {
     pub settings: BTreeMap<String, Value>,
     pub seconds: f64,
     pub days: Vec<DaySummary>,
+    #[serde(skip)]
     pub snapshots: Vec<Snapshot>,
     pub players: Vec<PlayerFinding>,
     pub cheats: Vec<CheatFinding>,

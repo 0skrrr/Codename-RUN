@@ -7,7 +7,8 @@ use crate::{
     shared::random::Dice,
 };
 use codename_run_api_contract::{
-    Activity, Client, ErrorCode, RunId, RunKind, RunResult, RunStatus, run_path, run_result_path,
+    Activity, Client, ErrorCode, FinishedRun, RunId, RunKind, RunResult, RunStatus, run_path,
+    run_result_path,
 };
 use reqwest::{Method, StatusCode};
 use std::time::Duration;
@@ -22,6 +23,7 @@ pub struct UploadedRun {
     pub cheat: Option<Cheat>,
     pub activity: Activity,
     pub kind: RunKind,
+    pub has_steps: bool,
     pub first_result: RunResult,
 }
 
@@ -64,8 +66,16 @@ pub async fn upload(today: Today<'_>, upload: Upload) -> Option<UploadedRun> {
         cheat: upload.cheat,
         activity: upload.run.activity.unwrap_or_default(),
         kind: upload.run.kind.unwrap_or_default(),
+        has_steps: has_steps(&upload.run),
         first_result,
     })
+}
+
+fn has_steps(run: &FinishedRun) -> bool {
+    run.segments
+        .iter()
+        .flat_map(|segment| &segment.points)
+        .any(|point| point.steps_per_minute.is_some())
 }
 
 fn check_once_stored(today: Today<'_>, mut statuses: [Option<StatusCode>; 2]) {

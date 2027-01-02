@@ -7,10 +7,11 @@ use std::{collections::BTreeMap, error::Error, fs, path::Path};
 
 const PERSONAS: &str = include_str!("../../../scenarios/personas.json");
 const DEFAULTS: &str = include_str!("../../../scenarios/defaults.json");
-const BUILT_IN: [(&str, &str); 6] = [
+const BUILT_IN: [(&str, &str); 7] = [
     ("smoke", include_str!("../../../scenarios/smoke.json")),
     ("town", include_str!("../../../scenarios/town.json")),
     ("cheaters", include_str!("../../../scenarios/cheaters.json")),
+    ("honest", include_str!("../../../scenarios/honest.json")),
     ("takeover", include_str!("../../../scenarios/takeover.json")),
     ("trade", include_str!("../../../scenarios/trade.json")),
     ("rush", include_str!("../../../scenarios/rush.json")),
