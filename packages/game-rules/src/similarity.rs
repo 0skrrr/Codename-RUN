@@ -48,10 +48,13 @@ fn are_close(first: &[LatLng], second: &[LatLng]) -> bool {
     if shared < MIN_SHARED_SAMPLES {
         return false;
     }
-    let meters: f64 = first
+    let allowed_meters = MAX_MEAN_DISTANCE_METERS * shared as f64;
+    first
         .iter()
         .zip(second)
-        .map(|(one, other)| one.distance_m(*other))
-        .sum();
-    meters / shared as f64 <= MAX_MEAN_DISTANCE_METERS
+        .try_fold(0.0, |meters, (one, other)| {
+            let meters = meters + one.distance_m(*other);
+            (meters <= allowed_meters).then_some(meters)
+        })
+        .is_some()
 }

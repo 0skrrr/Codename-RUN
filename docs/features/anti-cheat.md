@@ -21,7 +21,7 @@ A run with too few steps, or a run over 14 km/h without step data, is not accuse
 | `noUsablePoints` | Nothing is left after cleaning |
 | `tooFast` | At least half of the distance is too fast |
 | `tooShort` | Under 1 km counts |
-| `duplicateTrack` | The same recording was sent before, by anyone, also with shifted times |
+| `duplicateTrack` | The player sent the same recording before, also with shifted times |
 | `overlapsAnotherRun` | The player was already running at that time |
 
 ### Signals
@@ -29,12 +29,12 @@ A run with too few steps, or a run over 14 km/h without step data, is not accuse
 |---|---|---|
 | `mockedLocation` | 100 | Android marked a point as coming from a fake location app |
 | `fastStretches` | 100 | 20% of the distance or more is too fast |
-| `impossibleTravel` | 100 | The previous or next run is too far away: over 300 km/h, or 1,000 km/h from 150 km on |
-| `similarTrack` | 100 | Same path at the same pace as another run, within 10 m on average |
+| `impossibleTravel` | 100 | The previous or next run is too far away: over 200 km/h, or 1,000 km/h from 150 km on |
+| `similarTrack` | 100 | Same path at the same pace as another run, within 10 m on average. An exact copy of someone else's run always counts here |
 | `missingSteps` | 60 | Under 100 steps a minute while moving |
 | `unlikelyPace` | 60 | Over 18 km/h for 3 km without running steps, or 35 km/h on a ride |
 | `vehicleAcceleration` | 60 | Accelerates like a car three times |
-| `tooRegular` | 60 | Speed more even than a person's |
+| `tooRegular` | 100 | 80% of the run is within 3% of one speed, which GPS noise alone makes impossible |
 | `repeatedRejections` | 50 | Three runs rejected for cheating in 30 days |
 | `clockMismatch` | 40 | Phone clock and GPS time differ by over 2 minutes |
 | `suddenImprovement` | 40 | 50% faster than the player's best of at least 5 runs |
@@ -45,6 +45,9 @@ Admins can raise the two at 0. Runs of a suspended player are always held. If sc
 
 ## Choices
 - **Comparing with earlier runs:** up to 200 runs that started within 1 km. Paths are compared every 5 s, shifted by up to 2 minutes, so a cut or noisy replay is still found. Running the same route again at another pace is not a replay: over 3 km, 4% difference is enough.
+- **A copy of someone else's run is held, not rejected.** The thief may have uploaded first, so an admin approves the owner's run and revokes the other.
+- **GPS time beats the phone's clock.** With a difference of over 2 minutes the whole run moves to GPS time before the rules look at it, so a changed clock can't fake a new day. A wrong clock alone is no proof of cheating.
+- **A slow car looks like a bike.** Without steps it counts like a ride and is not held, because honest riders forget to switch the activity.
 - **A deleted run can't be sent again.** `accepted_runs` keeps a fingerprint and the times, but no location.
 - **Each run keeps the rules it was scored with**, in `run_results.rules`. Changing a limit never changes old results.
 - An approved run is scored again with the current map, so it can't undo what happened while it waited.

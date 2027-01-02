@@ -9,7 +9,7 @@ const CLOCK_TOLERANCE_MS: i64 = 5 * 60 * MS_PER_SECOND;
 const IS_DUPLICATE: &str = "
     SELECT EXISTS (
         SELECT 1 FROM accepted_runs
-        WHERE fingerprint = $3 AND (player_id, run_id) <> ($1, $2)
+        WHERE fingerprint = $3 AND player_id = $1 AND run_id <> $2
     )
 ";
 const OVERLAPS: &str = "

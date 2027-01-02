@@ -2,6 +2,7 @@ use crate::shared::api_error::ApiError;
 use codename_run_api_contract::{FinishedRun, RunKind};
 use codename_run_game_rules::{
     GameRules, Suspicion, TimedPath, Track, hexes_inside_loops, hexes_on_path, judge_recording,
+    on_gps_time,
 };
 use h3o::CellIndex;
 use sha2::{Digest, Sha256};
@@ -38,7 +39,7 @@ fn analyse(stored: &[u8], rules: &GameRules) -> Result<Recording, serde_json::Er
         suspicion: judge_recording(&run, &track, rules),
         timed_path: TimedPath::of(&track),
         fingerprint: fingerprint(&track),
-        run,
+        run: on_gps_time(run),
         path,
         inside,
         track,

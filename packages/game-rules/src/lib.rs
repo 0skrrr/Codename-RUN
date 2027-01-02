@@ -1,4 +1,5 @@
 mod capture;
+mod clock;
 mod geo;
 mod loops;
 mod movement;
@@ -11,6 +12,7 @@ mod trade;
 mod travel;
 
 pub use capture::{Capture, FULL_STEP_PERCENT, Holding};
+pub use clock::on_gps_time;
 pub use geo::{HEX_RESOLUTION, MS_PER_DAY, MS_PER_HOUR, MS_PER_SECOND, hex_at};
 pub use loops::hexes_inside_loops;
 pub use path::hexes_on_path;
