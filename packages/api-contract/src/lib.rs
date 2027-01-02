@@ -1,6 +1,7 @@
 mod accounts;
 mod client;
 mod errors;
+mod moderation;
 mod players;
 mod results;
 mod runs;
@@ -11,6 +12,7 @@ mod watches;
 pub use accounts::*;
 pub use client::{CLIENT_HEADER, Client};
 pub use errors::{ErrorCode, ErrorResponse};
+pub use moderation::*;
 pub use players::{PLAYERS_PATH, PlayerId, RegisteredPlayer};
 pub use results::*;
 pub use runs::{
