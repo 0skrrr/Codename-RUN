@@ -66,13 +66,13 @@ impl Recording {
         self
     }
 
-    pub fn as_ride(mut self) -> Self {
+    pub fn riding(mut self) -> Self {
         self.activity = Activity::Ride;
         self.cadence = None;
         self.at_kmh(18.0)
     }
 
-    pub fn as_trade_route(mut self) -> Self {
+    pub fn on_trade_route(mut self) -> Self {
         self.kind = RunKind::TradeRoute;
         self
     }
