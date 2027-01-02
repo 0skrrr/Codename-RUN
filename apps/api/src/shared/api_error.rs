@@ -35,6 +35,7 @@ impl ApiError {
             | ErrorCode::RouteNotFound
             | ErrorCode::PointNotFound => StatusCode::NOT_FOUND,
             ErrorCode::RunConflict
+            | ErrorCode::RunPartsMissing
             | ErrorCode::NameTaken
             | ErrorCode::AccountExists
             | ErrorCode::AccountNeeded

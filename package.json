@@ -14,7 +14,7 @@
     "release:version": "node packages/release/src/cli/setVersion.ts",
     "release:check": "node packages/release/src/cli/checkVersion.ts",
     "test": "pnpm -r test",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.node.json && tsc --noEmit -p apps/client/tsconfig.json && tsc --noEmit -p apps/client/tsconfig.node.json && tsc --noEmit -p apps/admin/tsconfig.json && tsc --noEmit -p apps/admin/tsconfig.node.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.node.json && tsc --noEmit -p apps/client/tsconfig.json && tsc --noEmit -p apps/client/tsconfig.node.json && tsc --noEmit -p apps/admin/tsconfig.json && tsc --noEmit -p apps/admin/tsconfig.node.json && tsc --noEmit -p apps/garmin/tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

@@ -7,7 +7,7 @@ pub use features::moderation;
 use features::{
     admin, bases,
     compatibility::{MinimumVersions, check_compatibility, for_supported_clients},
-    game, live_settings, map, players, runs, territory, trade_routes, website,
+    game, live_settings, map, players, runs, territory, trade_routes, watch_runs, website,
 };
 use shared::security_headers::add_security_headers;
 pub use shared::{base_path::BasePath, database::Database};
@@ -28,6 +28,7 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
         .merge(map::routes())
         .merge(players::registration_routes(database.clone()))
         .merge(runs::routes(database.clone()))
+        .merge(watch_runs::routes(database.clone()))
         .merge(for_supported_clients(
             game_routes(&database),
             minimum_versions,

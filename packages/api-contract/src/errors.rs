@@ -10,6 +10,7 @@ pub enum ErrorCode {
     RunConflict,
     RunDeleted,
     RunTooLarge,
+    RunPartsMissing,
     PlayerStorageFull,
     UpdateRequired,
     InvalidName,
