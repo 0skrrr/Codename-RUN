@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { move, openLinkedWatch, openWatch, link, pointAfter, recordRun, TestServer, TOKEN } from "./support.ts";
+import { TEST_APP_VERSION } from "./simulator/watch.ts";
 import { readTrackHeader } from "./track.ts";
 
 const FIXTURE = join(import.meta.dirname, "fixtures/uploaded-run.json");
@@ -39,7 +40,7 @@ describe("recording a run", () => {
 
     assert.deepEqual(pointCounts(server), [240, 240, 120]);
     assert.equal(finishedRun(server)["partCount"], 3);
-    assert.ok(server.uploads().every(({ token, client }) => token === TOKEN && client === "garmin/0.0.1"));
+    assert.ok(server.uploads().every(({ token, client }) => token === TOKEN && client === `garmin/${TEST_APP_VERSION}`));
     assert.equal(hasStoredParts(watch.hardware.storage), false);
     assert.deepEqual(watch.hardware.sessionEvents, ["start", "stop", "save"]);
   });

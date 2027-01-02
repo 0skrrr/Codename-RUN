@@ -39,6 +39,8 @@ const programs = sourceFiles.map(
   (path) => monkeyC.parsers["monkeyc"]!.parse(readAppFile(path), {} as never) as mctree.Program,
 );
 
+export const TEST_APP_VERSION = "0.0.1";
+
 export function readStrings(folder: string): Record<string, string> {
   const xml = readAppFile(`${folder}/strings/strings.xml`);
   return Object.fromEntries(
@@ -48,7 +50,7 @@ export function readStrings(folder: string): Record<string, string> {
 
 export class Watch {
   readonly hardware = new WatchHardware();
-  readonly strings = readStrings("resources");
+  readonly strings = { ...readStrings("resources"), AppVersion: TEST_APP_VERSION };
   private interpreter!: Interpreter;
   private app: Value = null;
 
