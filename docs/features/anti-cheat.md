@@ -56,6 +56,7 @@ Admins can raise the two at 0. Runs of a suspended player are always held. If sc
 ## Known gaps
 - **No Play Integrity check.** A changed app can send an invented recording with believable noise and steps.
 - **E-bikes recorded as bikes** look the same.
+- **Part run, part bus.** The steps of the running part hide the ride. Stretches over 25 km/h capture nothing, but slow ones count. Looking for fast stretches without steps would find them.
 - A phone carried by someone else can't be told apart.
 - Steps come from the phone or watch and can be forged.
 
