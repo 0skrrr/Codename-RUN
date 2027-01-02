@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const OLD_VERSION = "0.1.0";
 export const NEW_VERSION = "0.2.0";
-export const WORK_DIRECTORY = mkdtempSync(join(tmpdir(), "codename-run-update-"));
+export const WORK_DIRECTORY = realpathSync(mkdtempSync(join(tmpdir(), "codename-run-update-")));
 
 const CLIENT_DIRECTORY = fileURLToPath(new URL("../../", import.meta.url));
 const PAGE_SEEN_FROM_TAURI = "../e2e/updates/page";

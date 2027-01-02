@@ -34,6 +34,7 @@ The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
 - **During a run** the update waits, because installing closes the app.
 - **If the server no longer supports the version,** the app stays blocked until it is updated, even when the connection drops.
 - **Android** checks that the new APK has the same signing key. The app also checks that it is the same app. A finished download is kept, so trying again does not download it twice.
+- **On a Mac** the app must not run from a path with a symbolic link, or Tauri refuses to update it. That is why the update test resolves its temporary folder first.
 - **Samsung's Auto Blocker** stops installs from outside the stores. The app says so after opening the installer.
 - **Stores:** Google Play does not allow apps that update themselves. Leave out the plugin `app-installer` and its permission in a store build.
 - The app needs Android's permission to install apps (`REQUEST_INSTALL_PACKAGES`). Android asks the player for it the first time.
