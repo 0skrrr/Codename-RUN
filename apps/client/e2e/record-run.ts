@@ -49,6 +49,7 @@ try {
   save("at-the-end");
   writeFileSync(new URL("logcat.txt", RESULTS), adb("logcat", "-d"));
 }
+process.exit();
 
 async function recordWithTheScreenOff(): Promise<void> {
   const page = await AppPage.open();
