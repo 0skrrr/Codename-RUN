@@ -7,6 +7,7 @@ on:
       - .github/workflows/deploy.yml
       - apps/admin/**
       - apps/api/**
+      - apps/client/**
       - locales/**
       - packages/**
       - Cargo.*
@@ -41,7 +42,7 @@ jobs:
         with:
           rust-cache-key: server
       - name: Build the pages inside the server
-        run: pnpm --filter @codename-run/admin build
+        run: pnpm --filter @codename-run/admin --filter @codename-run/client build
       - run: rustup target add "$TARGET"
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
       - name: Sign the new version
