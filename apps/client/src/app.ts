@@ -7,6 +7,7 @@ import { openWelcome } from "./features/accounts/welcome.ts";
 import { loadAppConfig } from "./features/appConfig/appConfig.ts";
 import { followTheme } from "./features/appConfig/appearance.ts";
 import { mountCovers, mountNotices } from "./features/appConfig/notices.ts";
+import { reloadForNewVersion } from "./features/appConfig/websiteVersion.ts";
 import type { AppConfig } from "./features/appConfig/types.ts";
 import { openMapScreen } from "./features/map/screen/mapScreen.ts";
 import { mountShell } from "./features/navigation/shell.ts";
@@ -14,7 +15,7 @@ import { runStatus } from "./features/runs/commands.ts";
 import { RunScreen } from "./features/runs/runScreen.ts";
 import type { RunStatus } from "./features/runs/types.ts";
 import { keepUploading, uploadWaitingRuns } from "./features/runs/uploads.ts";
-import { keepTradeFresh, refreshTrade } from "./features/trade/tradeState.ts";
+import { keepTradeFresh, refreshTrade, trade } from "./features/trade/tradeState.ts";
 import { mountPanels } from "./panels.ts";
 
 const RESULT_CHECK_MS = 5000;
@@ -41,7 +42,16 @@ export async function startApp(): Promise<void> {
     canLocate: isPhone || isWebsite,
     onRouteTap: (routeId) => panels.openRoute(routeId),
   });
-  const panels = mountPanels({ shell, config, screen, isPhone, onSignIn: () => welcome(null) });
+  const panels = mountPanels({ shell, config, screen, isPhone, onSignIn, onPlayerChanged });
+
+  function onSignIn(): void {
+    welcome(null);
+  }
+
+  async function onPlayerChanged(): Promise<void> {
+    trade.set(null);
+    await refresh();
+  }
 
   async function refresh(): Promise<void> {
     await refreshPlayer();
@@ -70,6 +80,7 @@ export async function startApp(): Promise<void> {
     if (isEnded) void leaveEndedSession().then(() => welcome(t("welcome.sessionEnded")));
   });
   player.subscribe(() => panels.playerChanged());
+  if (isWebsite) reloadForNewVersion();
   keepPlayerFresh();
   keepTradeFresh(() => config.value.rules.trade.isOn);
   await refresh();

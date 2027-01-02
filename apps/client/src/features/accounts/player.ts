@@ -9,6 +9,7 @@ export const player = new Signal<Me | null>(null);
 
 export async function refreshPlayer(): Promise<void> {
   isPlaying.set(await hasPlayer().catch(() => true));
+  if (!isPlaying.value) player.set(null);
   const me = await load(fetchMe);
   if (me) player.set(me);
 }

@@ -4,7 +4,7 @@ import { actionButton, el } from "../../shared/dom.ts";
 import { localized, t } from "../../shared/i18n.ts";
 import type { Signal } from "../../shared/signal.ts";
 import { mountUpdateBanner, mountUpdateSettings } from "../updates/updateView.ts";
-import { announcementText } from "./appConfig.ts";
+import { announcementText } from "./announcement.ts";
 import type { AppConfig } from "./types.ts";
 
 const ANNOUNCEMENT_CHECK_MS = 30_000;

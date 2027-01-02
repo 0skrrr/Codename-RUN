@@ -65,8 +65,8 @@
   text-decoration-thickness: 3px;
 }
 
-.is-running .run-actions button {
-  font-size: 0.95rem;
+.is-running .run-actions :is(button, #run-record) {
+  font-size: 0.92rem;
 }
 
 #run-message {

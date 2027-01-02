@@ -18,8 +18,8 @@ export async function live(path: string): Promise<unknown> {
 }
 
 export function query(values: Readonly<Record<string, unknown>>): string {
-  const entries = Object.entries(values).map(([name, value]) => [name, String(value)]);
-  return `?${new URLSearchParams(entries)}`;
+  const entries = Object.entries(values).map(([name, value]) => [name, String(value)] as const);
+  return `?${new URLSearchParams(Object.fromEntries(entries))}`;
 }
 
 async function send(method: Method, path: string, body: unknown): Promise<Response> {

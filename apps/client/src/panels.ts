@@ -24,6 +24,7 @@ export interface PanelOptions {
   readonly screen: MapScreen;
   readonly isPhone: boolean;
   readonly onSignIn: () => void;
+  readonly onPlayerChanged: () => Promise<void>;
 }
 
 const WIDE_LAYOUT = matchMedia("(min-width: 760px)");
@@ -100,7 +101,7 @@ export class Panels {
   }
 
   async #content(tab: Exclude<Tab, "map">): Promise<HTMLElement> {
-    const { config, isPhone, onSignIn } = this.#options;
+    const { config, isPhone, onSignIn, onPlayerChanged } = this.#options;
     if (tab === "trade") return this.#tradeContent();
     if (tab === "standings") return standingsScreen();
     if (tab === "runs") {
@@ -111,9 +112,8 @@ export class Panels {
       config: config.value,
       isPhone,
       onChanged: async () => {
-        player.set(null);
-        await refreshPlayer();
-        if (!player.value) void this.#show("you");
+        await onPlayerChanged();
+        if (!player.value) onSignIn();
       },
       onSignIn,
       onPickZone: () => this.#pickZone(),

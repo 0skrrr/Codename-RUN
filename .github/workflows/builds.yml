@@ -179,6 +179,7 @@ jobs:
           rust-cache-key: server
       - run: rustup target add "$TARGET"
       - run: pnpm --filter @codename-run/admin build
+      - run: pnpm --filter @codename-run/client build
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
       - run: |
           mkdir release-assets

@@ -5,7 +5,7 @@ import { el } from "../../shared/dom.ts";
 import { formatNumber, t } from "../../shared/i18n.ts";
 import type { LngLat } from "../map/types.ts";
 
-const SMALLEST_METERS = 100;
+const SMALLEST_METERS = 200;
 const STEP_METERS = 50;
 const USUAL_METERS = 300;
 const METERS_PER_DEGREE = 111_195;

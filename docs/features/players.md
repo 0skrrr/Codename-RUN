@@ -22,6 +22,13 @@ An account is a name and a password. No e-mail is asked for, see [decision 0008]
 - A watch gets its own kind of token, which can only send runs.
 - Someone else's run looks the same as one that does not exist.
 
+### In a browser
+The [website](app.md#website) never sees its token. Its requests go to `/play/v1`, the same routes as `/v1`, behind a layer in `apps/api/src/features/website/session.rs`:
+- The answers that carry a token (`/v1/players`, `/v1/sessions`, `/v1/account/recovery`) lose it, and the browser gets it as a cookie: `HttpOnly`, `Secure`, `SameSite=Strict` and only for `/play`.
+- The cookie becomes the `Authorization` header that the routes read. An `Authorization` header sent by the page is ignored.
+- Requests that change something are refused unless the browser says they come from the same address (`Sec-Fetch-Site`).
+- The version check is skipped, because the website comes with the server. An open page reloads when the server was updated.
+
 ## Linking a watch
 1. The watch asks for a link (`POST /v1/watch-links`) and shows the 7 character code for 10 minutes.
 2. The player types it into the app (`POST /v1/watch-links/confirm`).
@@ -42,7 +49,7 @@ A player can report another for cheating or an offensive name. Admins see report
 All requests except registering and the run storage of the first release need the header `x-codename-run-client: <platform>/<version>`. A missing or too old version gets `426`, and the app asks for an update.
 
 ## Limits in nginx
-The server limits tries per name and per player. Limits per address belong in nginx, in the kopcil7-server repository: `/v1/players`, `/v1/sessions`, `/v1/account/recovery`, `/v1/watch-links` and `/v1/watch-links/claim`.
+The server limits tries per name and per player. Limits per address belong in nginx, in the kopcil7-server repository: `/v1/players`, `/v1/sessions`, `/v1/account/recovery`, `/v1/watch-links` and `/v1/watch-links/claim`. The first three also exist under `/play/v1` and need the same limits.
 
 ## Not built
 Clans, and choosing a colour.
