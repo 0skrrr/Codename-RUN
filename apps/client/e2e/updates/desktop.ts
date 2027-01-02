@@ -52,10 +52,10 @@ const platform = platforms[process.platform];
 if (!platform) throw new Error(`There is no update test for ${process.platform}`);
 
 createUpdaterKey();
-buildVersion(OLD_VERSION, ENDPOINT, "build", "--bundles", platform.bundle);
+buildVersion(OLD_VERSION, ENDPOINT, "build", "--debug", "--bundles", platform.bundle);
 const program = platform.installOldVersion();
 removeBundles();
-buildVersion(NEW_VERSION, ENDPOINT, "build", "--bundles", platform.bundle);
+buildVersion(NEW_VERSION, ENDPOINT, "build", "--debug", "--bundles", platform.bundle);
 const updateFile = onlyFile(platform.update);
 
 const signature = readFileSync(`${updateFile}.sig`, "utf8");

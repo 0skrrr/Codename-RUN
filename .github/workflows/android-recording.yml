@@ -77,7 +77,9 @@ jobs:
           node apps/client/e2e/record-run.ts "$apk"
       - name: Show the server and emulator logs
         if: failure()
-        run: tail -n 60 "$RUNNER_TEMP"/*.log
+        run: |
+          tail -n 60 "$RUNNER_TEMP"/*.log
+          grep -iE 'codenamerun|gnss|LocationManager|LocationProvider' apps/client/e2e/results/logcat.txt | tail -n 250
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

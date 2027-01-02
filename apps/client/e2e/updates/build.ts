@@ -31,7 +31,7 @@ export function buildVersion(version: string, endpoint: string, ...args: string[
       },
     },
   };
-  tauri(...args, "--ci", "--debug", "--config", JSON.stringify(config));
+  tauri(...args, "--ci", "--config", JSON.stringify(config));
 }
 
 function tauri(...args: string[]): void {

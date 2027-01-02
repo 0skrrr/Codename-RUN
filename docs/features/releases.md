@@ -40,7 +40,7 @@ The Android build is for 64-bit ARM, which covers current Samsung Galaxy phones.
 - The app needs Android's permission to install apps (`REQUEST_INSTALL_PACKAGES`). Android asks the player for it the first time.
 
 ## Make a release
-1. Run `pnpm release:version 0.2.0`. It changes `Cargo.toml`, `Cargo.lock` and the Garmin app. Merge that through a pull request.
+1. Run `pnpm release:version 0.2.0`. It changes `Cargo.toml`, `Cargo.lock` and the Garmin app. Write what changed for players in `docs/releases/0.2.0.md`. Merge both through a pull request.
 2. Tag the merged commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. GitHub builds everything and creates a draft release. Try the files, then press **Publish release**. Apps see the update only after that.
 
@@ -101,7 +101,7 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 | `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
 | `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
 | `release.yml` | `v*` and `test-v*` tags | Checks and builds, then a signed draft or a test release |
-| `update-tests.yml` | pull requests that change updates | Installs version 0.1.0, updates it to 0.2.0 and waits for the restart, on macOS, Windows, Linux and an Android emulator. Uses throwaway keys and a page that updates without a tap |
+| `update-tests.yml` | pull requests that change updates | Installs version 0.1.0, updates it to 0.2.0 and waits for the restart, on macOS, Windows, Linux and an Android emulator. Uses throwaway keys and a page that updates without a tap. The Android apps are release builds, so the test also finds plugins that the release's code shrinking breaks |
 | `release-keys.yml` | pull requests that change `scripts/` | Tests the key script on a Mac |
 | `deploy.yml` | `main`, when the server changes | Checks, build, signed `server` release, wait for kopcil7 |
 
