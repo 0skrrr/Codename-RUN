@@ -10,8 +10,11 @@
     "osm:fetch:zlin": "node packages/osm/src/cli/extract.ts 440923 data/osm/zlin-district.osm",
     "osm:convert:zlin": "node packages/osm/src/cli/convert.ts data/osm/zlin-district.osm data/geojson/zlin-district",
     "map:dev": "pnpm --filter @codename-run/map-viewer dev",
+    "client:dev": "pnpm --filter @codename-run/client tauri dev",
+    "release:version": "node packages/release/src/cli/setVersion.ts",
+    "release:check": "node packages/release/src/cli/checkVersion.ts",
     "test": "pnpm -r test",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.node.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.json && tsc --noEmit -p prototypes/map-viewer/tsconfig.node.json && tsc --noEmit -p apps/client/tsconfig.json && tsc --noEmit -p apps/client/tsconfig.node.json"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

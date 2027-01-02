@@ -1,0 +1,93 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy.yml
+      - apps/admin/**
+      - apps/api/**
+      - apps/client/**
+      - locales/**
+      - packages/**
+      - Cargo.*
+      - rust-toolchain.toml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TARGET: x86_64-unknown-linux-musl
+      PUBLIC_URL: https://kopcil7.vps.creativniprojekty.cz/codename-run
+      SERVER_TAG: server
+      CODENAME_RUN_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: server
+      - name: Build the pages inside the server
+        run: pnpm --filter @codename-run/admin --filter @codename-run/client build
+      - run: rustup target add "$TARGET"
+      - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
+      - name: Sign the new version
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::DEPLOY_SSH_KEY is not set. See docs/features/releases.md."
+            exit 1
+          fi
+          mkdir server-release
+          cp "target/$TARGET/release/codename-run-api" server-release/
+          checksum="$(sha256sum server-release/codename-run-api | cut -d ' ' -f 1)"
+          printf 'sequence %s\ncommit %s\nsha256 %s\n' "$(date +%s)" "$GITHUB_SHA" "$checksum" > server-release/manifest.txt
+          key="$RUNNER_TEMP/deploy-key"
+          trap 'rm -f "$key"' EXIT
+          (
+            umask 077
+            {
+              echo "-----BEGIN OPENSSH PRIVATE KEY-----"
+              printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' | grep -v -e '-----'
+              echo "-----END OPENSSH PRIVATE KEY-----"
+            } > "$key"
+          )
+          if ! ssh-keygen -y -P '' -f "$key" > /dev/null 2>&1; then
+            echo "::error::DEPLOY_SSH_KEY is not a complete private key. Copy the whole file ~/.ssh/codename-run-deploy into the secret again."
+            exit 1
+          fi
+          ssh-keygen -Y sign -f "$key" -n codename-run-server server-release/manifest.txt
+      - name: Publish the new version for the server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$SERVER_TAG" > /dev/null || gh release create "$SERVER_TAG" --prerelease \
+            --title "Server program (not the app)" --notes-file docs/server-release-notes.md
+          gh release upload "$SERVER_TAG" --clobber server-release/codename-run-api
+          gh release upload "$SERVER_TAG" --clobber server-release/manifest.txt.sig server-release/manifest.txt
+      - name: Wait until the server runs the new version
+        run: |
+          for _ in $(seq 40); do
+            if [ "$(curl --silent --max-time 10 "$PUBLIC_URL/health")" = "$GITHUB_SHA" ]; then
+              echo "$PUBLIC_URL runs $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The new version is published, but the server did not start it within ten minutes. See docs/features/releases.md."
+          exit 1

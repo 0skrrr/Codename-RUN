@@ -24,3 +24,5 @@ Small corrections (typos, clearer wording, extra context) can be edited in place
 | [0002](0002-postgres-postgis-h3.md) | PostgreSQL + PostGIS + H3 as the database | proposed |
 | [0003](0003-hex-overlay-on-osm.md) | Normal OSM map with a computed hex overlay | proposed |
 | [0004](0004-typescript-everywhere.md) | TypeScript across app, API and worker | accepted (for now) |
+| [0005](0005-rust-app-and-server.md) | Rust for the app and the server | proposed (app in Rust: accepted) |
+| [0006](0006-one-version-and-github-releases.md) | One version number, released through GitHub | proposed |

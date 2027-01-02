@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*", "test-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Check that the tag matches the version
+        run: node packages/release/src/cli/checkVersion.ts "${GITHUB_REF_NAME#test-}"
+      - name: Check that the tagged commit is on main
+        if: "!startsWith(github.ref_name, 'test-')"
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Check that the signing settings exist
+        if: "!startsWith(github.ref_name, 'test-')"
+        env:
+          UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+          UPDATER_PRIVATE_KEY: ${{ secrets.UPDATER_PRIVATE_KEY }}
+          UPDATER_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATER_PRIVATE_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=0
+          for name in UPDATER_PUBLIC_KEY UPDATER_PRIVATE_KEY UPDATER_PRIVATE_KEY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set. See docs/features/releases.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+  checks:
+    needs: prepare
+    uses: ./.github/workflows/checks.yml
+
+  builds:
+    needs: prepare
+    uses: ./.github/workflows/builds.yml
+    with:
+      signed: ${{ !startsWith(github.ref_name, 'test-') || vars.UPDATER_PUBLIC_KEY != '' }}
+    secrets: inherit
+
+  publish:
+    needs: [checks, builds]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: release-assets
+      - name: Write the update file
+        if: "!startsWith(github.ref_name, 'test-')"
+        run: node packages/release/src/cli/writeUpdateManifest.ts release-assets "$GITHUB_REPOSITORY"
+      - name: Write checksums
+        working-directory: release-assets
+        run: sha256sum -- * > SHA256SUMS
+      - name: Create the draft release
+        if: "!startsWith(github.ref_name, 'test-')"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes release-assets/*
+      - name: Publish the test release
+        if: startsWith(github.ref_name, 'test-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null || gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --notes ""
+          gh release upload "$GITHUB_REF_NAME" --clobber release-assets/*
+          gh release edit "$GITHUB_REF_NAME" --prerelease --title "Codename RUN ${GITHUB_REF_NAME#test-v} (test)" --notes-file docs/test-release-notes.md

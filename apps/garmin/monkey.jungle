@@ -1,0 +1,5 @@
+project.manifest = manifest.xml
+base.sourcePath = source
+base.resourcePath = resources
+base.lang.ces = resources-ces
+project.typecheck = 3

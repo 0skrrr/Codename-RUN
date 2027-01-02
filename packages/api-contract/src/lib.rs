@@ -1,0 +1,35 @@
+use semver::Version;
+use serde::{Deserialize, Serialize};
+
+pub const COMPATIBILITY_PATH: &str = "/v1/compatibility";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Platform {
+    Android,
+    Macos,
+    Windows,
+    Linux,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompatibilityQuery {
+    pub platform: Platform,
+    pub version: Version,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CompatibilityStatus {
+    Supported,
+    UpdateRequired,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompatibilityResponse {
+    pub status: CompatibilityStatus,
+    pub minimum_version: Version,
+    pub server_version: Version,
+}
