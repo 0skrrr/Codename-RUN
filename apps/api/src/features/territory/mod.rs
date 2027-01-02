@@ -5,6 +5,7 @@ mod map;
 mod owners;
 mod places;
 mod release;
+mod saving;
 mod standings;
 
 pub use capturing::{HexCounts, capture};

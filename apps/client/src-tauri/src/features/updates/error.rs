@@ -5,6 +5,5 @@ use serde::Serialize;
 pub enum UpdateError {
     NotConfigured,
     Unreachable,
-    #[cfg_attr(target_os = "android", expect(dead_code))]
     InstallFailed,
 }

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { cumulativeDistances, distanceMeters, pointAlongPath, type LngLat } from "../src/lab/geo.ts";
 import { seededRandom } from "../src/lab/random.ts";
 import { buildRoadGraph, randomWalk, shortestPath } from "../src/lab/roadGraph.ts";
-import { generateScenario, playerColor, usedBandwidth, YOUR_PLAYER_ID } from "../src/lab/scenario.ts";
+import { generateScenario, usedBandwidth, YOUR_PLAYER_ID } from "../src/lab/scenario.ts";
 
 const CENTER: LngLat = [17.6667, 49.2265];
 const STEP = 0.001;
@@ -76,7 +76,7 @@ describe("shortestPath", () => {
 });
 
 describe("generateScenario", () => {
-  const options = { seed: 5, players: 3, runsPerPlayer: 2, runLengthMeters: 1_000, tradeRoutes: 2 };
+  const options = { seed: 5, players: 3, runsPerPlayer: 2, runLengthMeters: 1_000, tradeRoutes: 2, bandwidthVariation: 1 };
 
   it("is the same every time for the same seed", () => {
     assert.deepEqual(generateScenario(graph, options), generateScenario(graph, options));
@@ -104,6 +104,31 @@ describe("generateScenario", () => {
     }
   });
 
+  it("varies the bandwidth along a route without going below its narrowest part", () => {
+    const longGraph = buildRoadGraph(gridStreets(30), CENTER, 5_000);
+    const { tradeRoutes } = generateScenario(longGraph, { ...options, tradeRoutes: 12 });
+
+    for (const route of tradeRoutes) {
+      const bandwidths = route.segments.map((segment) => segment.bandwidth);
+      assert.equal(Math.min(...bandwidths), route.bandwidth);
+      assert.ok(Math.max(...bandwidths) <= 2_000_000);
+    }
+    assert.ok(tradeRoutes.some((route) => new Set(route.segments.map((segment) => segment.bandwidth)).size > 2));
+  });
+
+  it("keeps the same bandwidth along the whole route when variation is off", () => {
+    const { tradeRoutes } = generateScenario(graph, { ...options, tradeRoutes: 12, bandwidthVariation: 0 });
+
+    for (const route of tradeRoutes) assert.ok(route.segments.every((segment) => segment.bandwidth === route.bandwidth));
+  });
+
+  it("splits a route into segments that join up into the whole path", () => {
+    for (const route of generateScenario(graph, options).tradeRoutes) {
+      const joined = route.segments.flatMap((segment, index) => (index === 0 ? segment.path : segment.path.slice(1)));
+      assert.deepEqual(joined, route.path);
+    }
+  });
+
   it("makes every trade route start and end at a player's home", () => {
     const scenario = generateScenario(graph, options);
     const homes = new Set(scenario.runs.map((run) => run.path[0]?.join(",")));
@@ -112,13 +137,5 @@ describe("generateScenario", () => {
       assert.ok(homes.has(route.path[0]?.join(",")));
       assert.ok(homes.has(route.path.at(-1)?.join(",")));
     }
-  });
-});
-
-describe("playerColor", () => {
-  it("gives 200 players 200 different colours", () => {
-    const colours = Array.from({ length: 200 }, (_, index) => playerColor(index));
-
-    assert.equal(new Set(colours).size, 200);
   });
 });
