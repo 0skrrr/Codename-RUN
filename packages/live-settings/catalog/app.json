@@ -1,0 +1,38 @@
+{
+  "groups": [
+    {
+      "id": "app.brand",
+      "settings": [
+        { "name": "name", "kind": "text", "minLength": 1, "maxLength": 30, "default": "Codename RUN" },
+        { "name": "tagline", "kind": "localizedText", "maxLength": 80, "default": {"en": "Run. Claim your town.", "cs": "Běž. Zaber svoje město."} }
+      ]
+    },
+    {
+      "id": "app.switches",
+      "settings": [
+        { "name": "recordingEnabled", "kind": "toggle", "default": true },
+        { "name": "uploadsEnabled", "kind": "toggle", "default": true },
+        { "name": "showTradeRoutes", "kind": "toggle", "default": true },
+        { "name": "showStandings", "kind": "toggle", "default": true },
+        { "name": "showShipments", "kind": "toggle", "default": true },
+        { "name": "watchEnabled", "kind": "toggle", "default": true }
+      ]
+    },
+    {
+      "id": "app.announcement",
+      "settings": [
+        { "name": "isShown", "kind": "toggle", "default": false },
+        { "name": "level", "kind": "choice", "options": ["info", "warning"], "default": "info" },
+        { "name": "text", "kind": "localizedText", "maxLength": 280, "default": {"en": "", "cs": ""} },
+        { "name": "untilMs", "kind": "optionalTime", "default": null }
+      ]
+    },
+    {
+      "id": "app.maintenance",
+      "settings": [
+        { "name": "isOn", "kind": "toggle", "default": false },
+        { "name": "text", "kind": "localizedText", "maxLength": 280, "default": {"en": "", "cs": ""} }
+      ]
+    }
+  ]
+}
