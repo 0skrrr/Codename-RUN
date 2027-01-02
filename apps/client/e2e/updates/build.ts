@@ -9,7 +9,7 @@ export const NEW_VERSION = "0.2.0";
 export const WORK_DIRECTORY = mkdtempSync(join(tmpdir(), "codename-run-update-"));
 
 const CLIENT_DIRECTORY = fileURLToPath(new URL("../../", import.meta.url));
-const PAGE_DIRECTORY = fileURLToPath(new URL("page", import.meta.url));
+const PAGE_SEEN_FROM_TAURI = "../e2e/updates/page";
 const KEY_FILE = join(WORK_DIRECTORY, "updater.key");
 const KEY_PASSWORD = "throwaway";
 
@@ -20,7 +20,7 @@ export function createUpdaterKey(): void {
 export function buildVersion(version: string, endpoint: string, ...args: string[]): void {
   const config = {
     version,
-    build: { beforeBuildCommand: "", frontendDist: PAGE_DIRECTORY },
+    build: { beforeBuildCommand: "", frontendDist: PAGE_SEEN_FROM_TAURI },
     app: { withGlobalTauri: true, security: { csp: null } },
     bundle: { createUpdaterArtifacts: true },
     plugins: {
