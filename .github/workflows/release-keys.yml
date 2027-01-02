@@ -1,0 +1,20 @@
+name: Release keys
+
+on:
+  pull_request:
+    paths:
+      - scripts/**
+      - .github/workflows/release-keys.yml
+
+permissions:
+  contents: read
+
+jobs:
+  key-script:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: PATH="/usr/bin:/bin:/usr/sbin:/sbin:$JAVA_HOME/bin" scripts/test-create-release-keys.sh

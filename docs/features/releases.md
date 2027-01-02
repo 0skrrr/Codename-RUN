@@ -62,18 +62,21 @@ Set these in the repository under **Settings → Secrets and variables → Actio
 | `GARMIN_AGREEMENT_HASH` | variable | Turns the Garmin build on |
 | `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_DEVELOPER_KEY_BASE64` | secrets | Download the watch files and sign the Garmin app |
 
-Make the keys on your own computer, outside the repository. **Back them up in a password manager.** If one is lost, installed apps can no longer update.
+Run this on a Mac. It creates the keys in `~/codename-run-keys` and saves everything in the table except `DEPLOY_SSH_KEY`:
 
 ```bash
-pnpm --filter @codename-run/client tauri signer generate -w ~/codename-run-updater.key
-keytool -genkeypair -keystore ~/codename-run-android.jks -alias codename-run -keyalg RSA -keysize 4096 -validity 10000
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -outform DER -out ~/codename-run-garmin.der
+git clone --depth 1 --branch claude/project-thread-g0ec2c https://github.com/0skrrr/Codename-RUN.git /tmp/codename-run-setup
+/tmp/codename-run-setup/scripts/create-release-keys.sh
 ```
 
-The two private files for Android and Garmin go into their secrets as base64: `base64 < file`.
+- **Back up `~/codename-run-keys`** in a password manager or on a USB stick. If a key is lost, installed apps can no longer update.
+- It never shows a key or password, and does not store the Garmin login on the Mac.
+- It is safe to run again, for example to add Garmin later. It reuses the keys in the folder, and stops if GitHub already has a key that the folder lacks.
+- It needs a GitHub account that can manage the repository's secrets. If `gh` or the Tauri command line tool is missing, it downloads the official build and checks its SHA-256.
+- `release-keys.yml` tests it on a Mac with a stand-in for GitHub.
 
 ### Garmin
-Building needs the watch files, which Garmin only gives to signed-in developers. The build uses [connect-iq-sdk-manager-cli](https://github.com/lindell/connect-iq-sdk-manager-cli), an open source tool that is not made by Garmin, pinned to one version. It receives the Garmin password, so use a separate Garmin account. `GARMIN_AGREEMENT_HASH` confirms that you accept Garmin's licence: run `connect-iq-sdk-manager-cli agreement view` to read it and get the value.
+Building needs the watch files, which Garmin only gives to signed-in developers. The build uses [connect-iq-sdk-manager-cli](https://github.com/lindell/connect-iq-sdk-manager-cli), an open source tool that is not made by Garmin, pinned to one version. It receives the Garmin password, so use a separate Garmin account. `GARMIN_AGREEMENT_HASH` confirms that you accept Garmin's licence. If Garmin changes the licence, the build stops: read the new one, get its value with `connect-iq-sdk-manager-cli agreement view`, and update it in `scripts/create-release-keys.sh` and in GitHub.
 
 ## Known limits
 - **macOS and Windows warn on first install**, because the app is not signed with a paid Apple or Windows certificate.
@@ -88,6 +91,7 @@ Building needs the watch files, which Garmin only gives to signed-in developers.
 | `checks.yml` | pull requests, `main` | Version check, types, tests, formatting, Clippy |
 | `builds.yml` | pull requests that touch the apps | Unsigned test builds, attached to the run |
 | `release.yml` | `v*` and `test-v*` tags | Checks and builds, then a signed draft or a test release |
+| `release-keys.yml` | pull requests that change `scripts/` | Tests the key script on a Mac |
 | `deploy.yml` | `main`, when the server changes | Checks, build, signed `server` release, wait for kopcil7 |
 
 The Android build downloads its tools from Maven, which sometimes answers "too many requests". `.github/scripts/retry-downloads.sh` then waits and tries again, up to three times. Other failures stop at once.
