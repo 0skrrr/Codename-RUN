@@ -6,11 +6,13 @@ import type {
 } from "maplibre-gl";
 import { BASE_MAP_PALETTES } from "../basemapPalettes.ts";
 import { themePaint } from "../mapStyle.ts";
+import { applyBoard, boardRoadLayers, boardTileLayer, TERRAIN_SOURCE } from "./boardLayers.ts";
 import { featureCollection, type LabFeatureCollection } from "./geo.ts";
 import { addResourceIcons } from "./resourceIcons.ts";
 import type { Settings } from "./settings.ts";
 
 export const LAB_SOURCES = {
+  terrain: TERRAIN_SOURCE,
   grid: "lab-grid",
   territory: "lab-territory",
   runLines: "lab-run-lines",
@@ -26,10 +28,12 @@ const LAYER = {
   grid: "lab-grid-line",
   territoryFill: "lab-territory-fill",
   territoryExtrusion: "lab-territory-extrusion",
+  territoryGlow: "lab-territory-glow",
   territoryOutline: "lab-territory-outline",
   runCells: "lab-run-cells",
   runLine: "lab-run-line",
   tradeCells: "lab-trade-cells",
+  tradeCellOutline: "lab-trade-cell-outline",
   tradeExtrusion: "lab-trade-extrusion",
   tradeLine: "lab-trade-line",
   packets: "lab-packets",
@@ -37,6 +41,8 @@ const LAYER = {
 } as const;
 
 const BUILDINGS_SOURCE = "osm-buildings";
+const ROADS_SOURCE = "osm-roads";
+const TRADE_HEX_OUTLINE_WIDTH = 1.5;
 const BUILDINGS_MIN_ZOOM = 13;
 const PACKET_SIZE_FOR_FULL_ICON = 4;
 const RUN_CELL_OPACITY_FACTOR = 0.5;
@@ -48,6 +54,11 @@ const BASE_OPACITY_PROPERTIES: Readonly<Record<string, "fill-opacity" | "line-op
   line: "line-opacity",
 };
 
+const GLOW_OPACITY = 0.9;
+const GLOW_BLUR_SHARE = 0.6;
+const GLOW_FULL_ZOOM = 14;
+const TERRITORY_TILE_BUFFER = 256;
+const PLAYER_OPACITY: ExpressionSpecification = ["get", "opacity"];
 const SHARE: ExpressionSpecification = ["get", "share"];
 
 export const TRADE_ROUTE_LAYERS: readonly string[] = [LAYER.tradeLine, LAYER.tradeCells, LAYER.tradeExtrusion];
@@ -55,9 +66,13 @@ export const TRADE_ROUTE_LAYERS: readonly string[] = [LAYER.tradeLine, LAYER.tra
 export function addLabLayers(map: MapLibreMap): void {
   addResourceIcons(map);
   for (const source of Object.values(LAB_SOURCES)) {
-    map.addSource(source, { type: "geojson", data: featureCollection([]) });
+    map.addSource(source, {
+      type: "geojson",
+      data: featureCollection([]),
+      ...(source === LAB_SOURCES.territory ? { buffer: TERRITORY_TILE_BUFFER } : {}),
+    });
   }
-  for (const layer of labLayerSpecifications(map.getSource(BUILDINGS_SOURCE) !== undefined)) map.addLayer(layer);
+  for (const layer of labLayerSpecifications(map.getSource(BUILDINGS_SOURCE) !== undefined, map.getSource(ROADS_SOURCE) !== undefined)) map.addLayer(layer);
 }
 
 export function setLabData(map: MapLibreMap, source: LabSource, data: LabFeatureCollection): void {
@@ -67,6 +82,7 @@ export function setLabData(map: MapLibreMap, source: LabSource, data: LabFeature
 export function applyLabSettings(map: MapLibreMap, settings: Settings, baseLayerIds: readonly string[]): void {
   const extruded = settings["view.mode"] === "extruded";
   applyBaseMap(map, settings, baseLayerIds, extruded);
+  applyBoard(map, settings);
   applyGrid(map, settings);
   applyTerritory(map, settings, extruded);
   applyRuns(map, settings);
@@ -105,12 +121,15 @@ function applyTerritory(map: MapLibreMap, settings: Settings, extruded: boolean)
   setVisible(map, LAYER.territoryFill, showFill && !extruded);
   setVisible(map, LAYER.territoryExtrusion, showFill && extruded);
   setVisible(map, LAYER.territoryOutline, showOutline);
+  applyGlow(map, settings, enabled && style === "glow" && !extruded);
+  const isMergedFill = settings["territory.smoothing"] > 0 || style === "glow";
+  map.setFilter(LAYER.territoryFill, ["==", ["get", "shape"], isMergedFill ? "merged" : "cell"]);
 
   const fillOpacity = settings["territory.fillOpacity"];
   map.setPaintProperty(
     LAYER.territoryFill,
     "fill-opacity",
-    settings["simplify.fadeByShare"] ? ["*", fillOpacity, ["coalesce", ["get", "share"], 1]] : fillOpacity,
+    ["*", fillOpacity, PLAYER_OPACITY, settings["simplify.fadeByShare"] ? ["coalesce", ["get", "share"], 1] : 1],
   );
   map.setPaintProperty(LAYER.territoryExtrusion, "fill-extrusion-opacity", settings["territory.fillOpacity"]);
   const height = settings["territory.height"];
@@ -119,9 +138,22 @@ function applyTerritory(map: MapLibreMap, settings: Settings, extruded: boolean)
     "fill-extrusion-height",
     settings["territory.heightByPlayer"] ? ["*", height, ["get", "heightFactor"]] : height,
   );
-  map.setPaintProperty(LAYER.territoryOutline, "line-width", settings["territory.outlineWidth"]);
+  map.setPaintProperty(LAYER.territoryOutline, "line-width", ["*", settings["territory.outlineWidth"], ["get", "borderScale"]]);
   const outlineShape = settings["territory.border"] === "merged" ? "merged" : "cell";
   map.setFilter(LAYER.territoryOutline, ["==", ["get", "shape"], outlineShape]);
+}
+
+function applyGlow(map: MapLibreMap, settings: Settings, isVisible: boolean): void {
+  const width = settings["territory.glowWidth"];
+  setVisible(map, LAYER.territoryGlow, isVisible && width > 0);
+  map.setPaintProperty(LAYER.territoryGlow, "line-width", byZoom(width));
+  map.setPaintProperty(LAYER.territoryGlow, "line-offset", byZoom(width / 2));
+  map.setPaintProperty(LAYER.territoryGlow, "line-blur", byZoom(width * GLOW_BLUR_SHARE));
+  map.setPaintProperty(LAYER.territoryGlow, "line-opacity", ["*", GLOW_OPACITY, PLAYER_OPACITY]);
+}
+
+function byZoom(width: number): ExpressionSpecification {
+  return ["interpolate", ["exponential", 2], ["zoom"], 11, width / 4, GLOW_FULL_ZOOM, width, 17, width * 3];
 }
 
 function applyRuns(map: MapLibreMap, settings: Settings): void {
@@ -141,6 +173,8 @@ function applyTradeRoutes(map: MapLibreMap, settings: Settings, extruded: boolea
   const showCells = enabled && style !== "line";
   setVisible(map, LAYER.tradeLine, enabled && style !== "hexChain");
   setVisible(map, LAYER.tradeCells, showCells && !extruded);
+  setVisible(map, LAYER.tradeCellOutline, showCells && !extruded);
+  map.setPaintProperty(LAYER.tradeCellOutline, "line-color", settings["tradeRoutes.outlineColor"]);
   setVisible(map, LAYER.tradeExtrusion, showCells && extruded);
   setVisible(map, LAYER.packets, enabled && settings["tradeRoutes.packets"]);
 
@@ -149,8 +183,11 @@ function applyTradeRoutes(map: MapLibreMap, settings: Settings, extruded: boolea
   map.setPaintProperty(LAYER.tradeCells, "fill-color", color);
   map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-color", color);
   map.setPaintProperty(LAYER.tradeLine, "line-width", tradeWidth(settings));
-  map.setPaintProperty(LAYER.tradeLine, "line-opacity", settings["tradeRoutes.opacity"]);
-  map.setPaintProperty(LAYER.tradeCells, "fill-opacity", settings["tradeRoutes.opacity"]);
+  const opacity = settings["tradeRoutes.opacity"];
+  const opacityByOwner: ExpressionSpecification = ["case", ["==", ["get", "yours"], 1], opacity, opacity * settings["tradeRoutes.othersOpacity"]];
+  map.setPaintProperty(LAYER.tradeLine, "line-opacity", opacityByOwner);
+  map.setPaintProperty(LAYER.tradeCells, "fill-opacity", opacityByOwner);
+  map.setPaintProperty(LAYER.tradeCellOutline, "line-opacity", opacityByOwner);
   map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-opacity", settings["tradeRoutes.opacity"]);
   map.setLayoutProperty(LAYER.packets, "icon-size", settings["tradeRoutes.packetSize"] / PACKET_SIZE_FOR_FULL_ICON);
   map.setPaintProperty(LAYER.tradeExtrusion, "fill-extrusion-height", [
@@ -184,9 +221,10 @@ function setVisible(map: MapLibreMap, layerId: string, visible: boolean): void {
   if (map.getLayer(layerId)) map.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
 }
 
-function labLayerSpecifications(hasBuildings: boolean): LayerSpecification[] {
+function labLayerSpecifications(hasBuildings: boolean, hasRoads: boolean): LayerSpecification[] {
   const color: ExpressionSpecification = ["get", "color"];
   const layers: LayerSpecification[] = [
+    boardTileLayer(),
     { id: LAYER.grid, type: "line", source: LAB_SOURCES.grid, paint: {} },
     { id: LAYER.territoryFill, type: "fill", source: LAB_SOURCES.territory, filter: ["==", ["get", "shape"], "cell"], paint: { "fill-color": color } },
     {
@@ -196,9 +234,19 @@ function labLayerSpecifications(hasBuildings: boolean): LayerSpecification[] {
       filter: ["==", ["get", "shape"], "cell"],
       paint: { "fill-extrusion-color": color, "fill-extrusion-base": 0 },
     },
-    { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": color } },
+    {
+      id: LAYER.territoryGlow,
+      type: "line",
+      source: LAB_SOURCES.territory,
+      filter: ["==", ["get", "shape"], "merged"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": color },
+    },
+    { id: LAYER.territoryOutline, type: "line", source: LAB_SOURCES.territory, layout: { "line-join": "round" }, paint: { "line-color": ["get", "borderColor"] } },
+    ...(hasRoads ? boardRoadLayers() : []),
     { id: LAYER.runCells, type: "fill", source: LAB_SOURCES.runCells, paint: { "fill-color": color } },
     { id: LAYER.tradeCells, type: "fill", source: LAB_SOURCES.tradeCells, paint: {} },
+    { id: LAYER.tradeCellOutline, type: "line", source: LAB_SOURCES.tradeCells, paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 12, TRADE_HEX_OUTLINE_WIDTH / 3, 15, TRADE_HEX_OUTLINE_WIDTH] } },
     { id: LAYER.tradeExtrusion, type: "fill-extrusion", source: LAB_SOURCES.tradeCells, paint: { "fill-extrusion-base": 0 } },
     { id: LAYER.tradeLine, type: "line", source: LAB_SOURCES.tradeLines, layout: { "line-cap": "round", "line-join": "round" }, paint: {} },
     { id: LAYER.runLine, type: "line", source: LAB_SOURCES.runLines, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color } },
