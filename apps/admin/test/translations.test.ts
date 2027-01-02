@@ -7,14 +7,24 @@ import type { Setting, SettingGroup } from "../src/features/settings/types.ts";
 
 const CATALOG_FOLDER = new URL("../../../packages/live-settings/catalog/", import.meta.url);
 const SOURCE_FOLDER = new URL("../src/", import.meta.url);
+const LOOKS_FILE = "looks.json";
 const USED_KEY = /\bt\("(admin\.[^"]+)"/g;
 const locales: Record<string, Record<string, string>> = { en, cs };
 
 type CatalogGroup = Omit<SettingGroup, "settings"> & { settings: readonly (Setting & { name: string })[] };
 
-function catalogKeys(): string[] {
-  return readdirSync(CATALOG_FOLDER).flatMap((file) => {
-    const catalog = JSON.parse(readFileSync(new URL(file, CATALOG_FOLDER), "utf8")) as { groups: CatalogGroup[] };
+function readCatalog<Content>(file: string): Content {
+  return JSON.parse(readFileSync(new URL(file, CATALOG_FOLDER), "utf8")) as Content;
+}
+
+function lookKeys(): string[] {
+  return readCatalog<{ id: string }[]>(LOOKS_FILE).map((look) => `admin.look.ready.${look.id}`);
+}
+
+function settingKeys(): string[] {
+  const files = readdirSync(CATALOG_FOLDER).filter((file) => file !== LOOKS_FILE);
+  return files.flatMap((file) => {
+    const catalog = readCatalog<{ groups: CatalogGroup[] }>(file);
     return catalog.groups.flatMap((group) => {
       const id = group.id.replace("{mode}.", "");
       const settings = group.settings.flatMap((setting) => {
@@ -38,7 +48,7 @@ function keysInCode(): string[] {
 describe("admin translations", () => {
   for (const [language, messages] of Object.entries(locales)) {
     it(`has text for every setting and every used key in ${language}`, () => {
-      const missing = [...catalogKeys(), ...keysInCode()].filter((key) => typeof messages[key] !== "string");
+      const missing = [...settingKeys(), ...lookKeys(), ...keysInCode()].filter((key) => typeof messages[key] !== "string");
 
       assert.deepEqual(missing, []);
     });
