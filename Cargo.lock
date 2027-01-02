@@ -617,6 +617,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "codename-run-live-settings"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "codename-run-recorder"
 version = "0.0.1"
 dependencies = [
