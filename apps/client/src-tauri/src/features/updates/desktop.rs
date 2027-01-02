@@ -1,4 +1,4 @@
-use super::{AvailableUpdate, error::UpdateError};
+use super::{AvailableUpdate, error::UpdateError, progress::ProgressReporter};
 use semver::Version;
 use tauri::AppHandle;
 use tauri_plugin_updater::{Update, UpdaterExt};
@@ -11,12 +11,15 @@ pub async fn find_update(app: &AppHandle) -> Result<Option<AvailableUpdate>, Upd
     Ok(Some(AvailableUpdate { version }))
 }
 
-pub async fn install_update(app: &AppHandle) -> Result<(), UpdateError> {
+pub async fn install_update(
+    app: &AppHandle,
+    mut progress: ProgressReporter,
+) -> Result<(), UpdateError> {
     let Some(update) = signed_update(app).await? else {
         return Ok(());
     };
     update
-        .download_and_install(|_, _| {}, || {})
+        .download_and_install(|bytes, total| progress.add(bytes, total), || {})
         .await
         .map_err(|_| UpdateError::InstallFailed)?;
     app.restart()

@@ -53,7 +53,7 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/builds.yml
     with:
-      signed: ${{ !startsWith(github.ref_name, 'test-') }}
+      signed: ${{ !startsWith(github.ref_name, 'test-') || vars.UPDATER_PUBLIC_KEY != '' }}
     secrets: inherit
 
   publish:
