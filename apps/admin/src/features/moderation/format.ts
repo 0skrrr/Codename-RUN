@@ -1,12 +1,11 @@
 import { element } from "../../shared/dom.ts";
 import { language, t } from "../../shared/i18n.ts";
+import { fastestStretch } from "./fastestStretch.ts";
 import type { ReviewPoint, Signal } from "./types.ts";
 
 const METERS_PER_KILOMETER = 1000;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
-const EARTH_RADIUS_METERS = 6_371_000;
-const TOP_SPEED_WINDOW_MS = 30_000;
 const short = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
 
 export function playerName(name: string | null, number?: number): string {
@@ -39,34 +38,7 @@ export function signalList(signals: readonly Signal[]): HTMLElement {
   return element("ul", { className: "signals" }, ...items);
 }
 
-export function metersBetween(from: ReviewPoint, to: ReviewPoint): number {
-  const radians = Math.PI / 180;
-  const middle = ((from.latitude + to.latitude) / 2) * radians;
-  const east = (to.longitude - from.longitude) * radians * Math.cos(middle);
-  const north = (to.latitude - from.latitude) * radians;
-  return Math.hypot(east, north) * EARTH_RADIUS_METERS;
-}
-
 export function topSpeed(points: readonly ReviewPoint[]): string {
-  let start = 0;
-  let meters = 0;
-  let best = { meters: 0, durationMs: 1 };
-  for (let end = 1; end < points.length; end++) {
-    const [previous, current] = [points[end - 1], points[end]];
-    if (!previous || !current) break;
-    if (current.startsSegment) {
-      start = end;
-      meters = 0;
-      continue;
-    }
-    meters += metersBetween(previous, current);
-    while (start + 1 < end && current.atMs - (points[start + 1]?.atMs ?? 0) >= TOP_SPEED_WINDOW_MS) {
-      meters -= metersBetween(points[start] as ReviewPoint, points[start + 1] as ReviewPoint);
-      start++;
-    }
-    const durationMs = current.atMs - (points[start]?.atMs ?? 0);
-    const isLongEnough = durationMs >= TOP_SPEED_WINDOW_MS;
-    if (isLongEnough && meters / durationMs > best.meters / best.durationMs) best = { meters, durationMs };
-  }
-  return best.meters === 0 ? t("admin.value.none") : speed(best.meters, best.durationMs);
+  const { meters, durationMs } = fastestStretch(points);
+  return meters === 0 ? t("admin.value.none") : speed(meters, durationMs);
 }
