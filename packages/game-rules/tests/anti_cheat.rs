@@ -9,7 +9,7 @@ use codename_run_game_rules::{
 };
 use codename_run_live_settings::{Catalog, LiveSettings, SettingsDocument};
 use h3o::LatLng;
-use support::{Recording, START_MS};
+use support::Recording;
 
 const HOUR_MS: i64 = 3_600_000;
 const ZLIN: (f64, f64) = (49.22, 17.66);
@@ -200,7 +200,7 @@ fn finds_replays_but_not_the_same_route_run_again() {
     let rules = rules();
     let path = |run: &Recording| TimedPath::of(&Track::read(&run.finished(), &rules));
     let original = path(&straight(3000.0));
-    let noisy_replay = path(&straight(3000.0).starting_at(START_MS + 24 * HOUR_MS));
+    let noisy_replay = path(&straight(3000.0).with_noise(2));
     let cut_replay = path(&Recording::along(&[(150.0, 0.0), (3000.0, 0.0)]));
     let next_day = path(&straight(3000.0).at_kmh(10.4));
 
