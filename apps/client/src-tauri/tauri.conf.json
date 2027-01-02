@@ -29,6 +29,7 @@
   "plugins": {
     "updater": {
       "pubkey": "",
+      "requireSignedVersion": true,
       "endpoints": [
         "https://github.com/0skrrr/Codename-RUN/releases/latest/download/latest.json"
       ]

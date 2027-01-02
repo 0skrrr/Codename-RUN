@@ -146,6 +146,11 @@
   "client.update.available": "Version {version} is available.",
   "client.update.install": "Update",
   "client.update.installing": "Getting the update…",
+  "client.update.downloading": "Downloading the update… {percent}",
+  "client.update.downloadFailed": "The download stopped. Check your connection and try again.",
+  "client.update.confirm": "Confirm the update in the window that opened. If Samsung’s Auto Blocker stops it, turn it off in the phone’s security settings and try again.",
+  "client.update.checkAgain": "Check again",
+  "client.update.afterRun": "Finish your run first, then update.",
   "client.update.unreachable": "Couldn’t check for updates.",
   "client.update.notConfigured": "This test build can’t update itself.",
   "client.update.installFailed": "The update couldn’t be installed. Try again."

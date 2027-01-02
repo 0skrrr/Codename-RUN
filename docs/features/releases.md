@@ -65,8 +65,9 @@ Set these in the repository under **Settings → Secrets and variables → Actio
 Run this on a Mac. It creates the keys in `~/codename-run-keys` and saves everything in the table except `DEPLOY_SSH_KEY`:
 
 ```bash
-git clone --depth 1 --branch claude/project-thread-g0ec2c https://github.com/0skrrr/Codename-RUN.git /tmp/codename-run-setup
-/tmp/codename-run-setup/scripts/create-release-keys.sh
+cd "$(mktemp -d)"
+git clone --depth 1 --branch claude/project-thread-g0ec2c https://github.com/0skrrr/Codename-RUN.git .
+./scripts/create-release-keys.sh
 ```
 
 - **Back up `~/codename-run-keys`** in a password manager or on a USB stick. If a key is lost, installed apps can no longer update.
