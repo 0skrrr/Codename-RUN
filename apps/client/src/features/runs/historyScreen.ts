@@ -17,6 +17,7 @@ export interface HistoryOptions {
   readonly onOpen: (run: HistoryRun) => void;
 }
 
+export const RUN_LIST_ID = "past-runs-list";
 const APP_DOWNLOADS = "https://github.com/0skrrr/Codename-RUN/releases/latest";
 const MILLISECONDS_PER_SECOND = 1000;
 const METERS_PER_KILOMETER = 1000;
@@ -26,7 +27,7 @@ export async function historyScreen(options: HistoryOptions): Promise<HTMLElemen
   const firstPage = await load(() => fetchServerRuns(null));
   let serverRuns: readonly RunSummary[] = firstPage?.runs ?? [];
   let next = firstPage?.next ?? null;
-  const list = el("ul", { class: "list", id: "past-runs-list" });
+  const list = el("ul", { class: "list", id: RUN_LIST_ID });
   const empty = el("p", { class: "empty" });
   const message = el("p", { class: "problem", role: "alert" });
   const more = actionButton(t("runs.past.more"), () => void attempt(more, message, showMore));

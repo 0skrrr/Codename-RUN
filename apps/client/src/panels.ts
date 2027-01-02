@@ -9,7 +9,7 @@ import { NO_TRADE } from "./features/map/types.ts";
 import type { Shell, Tab } from "./features/navigation/shell.ts";
 import { runTrack } from "./features/runs/commands.ts";
 import type { HistoryRun } from "./features/runs/history.ts";
-import { historyScreen, runDetail } from "./features/runs/historyScreen.ts";
+import { historyScreen, RUN_LIST_ID, runDetail } from "./features/runs/historyScreen.ts";
 import type { Track } from "./features/runs/types.ts";
 import { standingsScreen } from "./features/standings/standingsScreen.ts";
 import { routeCard } from "./features/trade/routeCard.ts";
@@ -72,6 +72,15 @@ export class Panels {
   openRoute(routeId: string): void {
     const route = trade.value?.routes.find((candidate) => candidate.routeId === routeId);
     if (route) this.#openRoute(route);
+  }
+
+  openRuns(): void {
+    this.#options.shell.tab.set("runs");
+  }
+
+  refreshRuns(): void {
+    const isListOpen = document.getElementById(RUN_LIST_ID) !== null;
+    if (this.#options.shell.tab.value === "runs" && isListOpen) void this.#show("runs");
   }
 
   playerChanged(): void {

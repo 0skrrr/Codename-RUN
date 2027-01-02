@@ -55,7 +55,7 @@ These rules only affect the numbers on the phone. The uploaded track stays raw. 
 - GPS comes straight from the phone's receiver, without Google Play services.
 
 ### Uploading
-The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. If the player skipped the sign-in while offline, it registers a player first. Admins can stop uploads with `app.switches.uploadsEnabled`; runs then wait on the phone. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token. Players with an account can sign in again.
+Finishing a run opens the list of runs, which is redrawn once the upload is done and again 5 seconds later with the result. The app sends finished runs after a run, when it opens, and every 5 minutes while it is open. If the player skipped the sign-in while offline, it registers a player first. Admins can stop uploads with `app.switches.uploadsEnabled`; runs then wait on the phone. Empty files in `no_backup/runs/uploads` mark runs as uploaded, refused, or waiting to be deleted on the server. Uninstalling the app loses the token. Players with an account can sign in again.
 
 ### Testing
 - `cargo test -p codename-run-recorder -p codename-run-client` covers the run logic, crashes and uploading.

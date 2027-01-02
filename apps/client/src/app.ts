@@ -58,6 +58,11 @@ export async function startApp(): Promise<void> {
     await Promise.all([screen.board.refresh(), refreshTrade()]);
   }
 
+  async function showNewResults(): Promise<void> {
+    await refresh();
+    panels.refreshRuns();
+  }
+
   function welcome(notice: string | null): void {
     openWelcome({ config: config.value, notice, onDone: () => void refresh() });
   }
@@ -70,8 +75,9 @@ export async function startApp(): Promise<void> {
       onActiveChange: (isActive) => panels.setRunActive(isActive),
       onTrack: (track) => panels.showLiveTrack(track),
       onFinished: () => {
-        void uploadWaitingRuns().then(refresh);
-        setTimeout(() => void refresh(), RESULT_CHECK_MS);
+        panels.openRuns();
+        void uploadWaitingRuns().then(showNewResults);
+        setTimeout(() => void showNewResults(), RESULT_CHECK_MS);
       },
     });
     keepUploading();
