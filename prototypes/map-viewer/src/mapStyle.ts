@@ -11,9 +11,9 @@ export interface ThemedPaint {
 const STANDARD = BASE_MAP_PALETTES.standard;
 const BUILDINGS_MIN_ZOOM = 13;
 const PATHS_MIN_ZOOM = 12;
-const PATH_KINDS = ["footway", "path", "cycleway", "bridleway", "steps", "track"];
-const MAJOR_ROAD_KINDS = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link"];
-const SECONDARY_ROAD_KINDS = ["secondary", "secondary_link", "tertiary", "tertiary_link"];
+export const PATH_KINDS = ["footway", "path", "cycleway", "bridleway", "steps", "track"];
+export const MAJOR_ROAD_KINDS = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link"];
+export const SECONDARY_ROAD_KINDS = ["secondary", "secondary_link", "tertiary", "tertiary_link"];
 const MUNICIPALITY_ADMIN_LEVEL = "8";
 
 const LAYER_IDS = {

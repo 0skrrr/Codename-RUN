@@ -3,6 +3,7 @@ mod shared;
 
 use axum::{Router, middleware, routing::get};
 use codename_run_api_contract::COMPATIBILITY_PATH;
+pub use features::moderation;
 use features::{
     admin, bases,
     compatibility::{MinimumVersions, check_compatibility, for_supported_clients},

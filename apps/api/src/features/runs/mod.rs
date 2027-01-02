@@ -3,7 +3,7 @@ mod starts;
 mod storage;
 
 pub use handlers::store_and_score;
-pub use storage::{NewRun, Upload};
+pub use storage::NewRun;
 
 use crate::shared::database::Database;
 use axum::{

@@ -22,6 +22,7 @@ import { BASE_STYLE, sourceId, STYLE_LAYERS } from "./mapStyle.ts";
 import { createLab, type LabController } from "./lab/labController.ts";
 import { createLabPanel } from "./lab/labPanel.ts";
 import { showTradeRoutePopup } from "./lab/tradeRoutePopup.ts";
+import type { LayerUrls } from "./lab/terrainSource.ts";
 import { loadLastUsedSettings, saveLastUsedSettings } from "./lab/presetStorage.ts";
 import { DEFAULT_SETTINGS, type SettingKey, type Settings } from "./lab/settings.ts";
 import { createPanel, type InspectedFeature, type Panel } from "./panel.ts";
@@ -71,8 +72,8 @@ function showMap(manifest: DatasetManifest, sidePanel: Panel): void {
       for (const styleLayer of STYLE_LAYERS[layer.name]) map.addLayer(styleLayer);
     }
     sidePanel.showLayers(manifest, (layer, visible) => setLayerVisibility(map, layer, visible));
-    const roads = manifest.layers.find((layer) => layer.name === "roads");
-    void startLab(map, roads ? layerUrl(manifest.name, roads) : undefined, initialSettings).then((created) => {
+    const layerUrls = Object.fromEntries(manifest.layers.map((layer) => [layer.name, layerUrl(manifest.name, layer)]));
+    void startLab(map, layerUrls, initialSettings).then((created) => {
       lab = created;
     });
   });
@@ -88,7 +89,7 @@ function showMap(manifest: DatasetManifest, sidePanel: Panel): void {
   });
 }
 
-async function startLab(map: MapLibreMap, roadsUrl: string | undefined, initialSettings: Settings): Promise<LabController> {
+async function startLab(map: MapLibreMap, layerUrls: LayerUrls, initialSettings: Settings): Promise<LabController> {
   let settings = initialSettings;
   let lab: LabController | undefined;
   const labPanel = createLabPanel(requiredElement("panel"), {
@@ -114,7 +115,7 @@ async function startLab(map: MapLibreMap, roadsUrl: string | undefined, initialS
     lab?.update(settings, changedKey);
   };
   labPanel.render(settings);
-  lab = await createLab(map, roadsUrl, settings, BASE_LAYER_IDS, (info) => labPanel.showInfo(info));
+  lab = await createLab(map, layerUrls, settings, BASE_LAYER_IDS, (info) => labPanel.showInfo(info));
   return lab;
 }
 
