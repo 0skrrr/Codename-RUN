@@ -52,7 +52,11 @@ impl Recording {
 
     pub fn starting_at(mut self, started_at_ms: i64) -> Self {
         self.started_at_ms = started_at_ms;
-        self.noise = started_at_ms.unsigned_abs();
+        self
+    }
+
+    pub fn with_noise(mut self, noise: u64) -> Self {
+        self.noise = noise;
         self
     }
 

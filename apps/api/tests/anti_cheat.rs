@@ -78,7 +78,7 @@ async fn a_track_counts_once_for_everyone(pool: PgPool) {
     let run = square(30.0);
     let mut moved_in_time = run.clone();
     moved_in_time.started_at_ms = hours_ago(3.0);
-    let with_new_noise = run.clone().starting_at(hours_ago(5.0));
+    let with_new_noise = run.clone().starting_at(hours_ago(5.0)).with_noise(2);
 
     assert_eq!(first.run(run.clone()).await.status, RunStatus::Counted);
 
@@ -226,14 +226,17 @@ async fn a_start_code_belongs_to_one_run(pool: PgPool) {
         .json();
     game.sql("UPDATE run_starts SET issued_at = now() - interval '2 days'")
         .await;
-    let coded = |hours| {
-        let mut run = square(hours).json();
+    let coded = |hours, kmh| {
+        let mut run = square(hours).at_kmh(kmh).json();
         run["startCode"] = json!(start.start_code);
         run
     };
 
-    assert_eq!(player.upload(&coded(30.0)).await.status, RunStatus::Counted);
-    assert_eq!(reason(&player.upload(&coded(3.0)).await), HELD);
+    assert_eq!(
+        player.upload(&coded(30.0, 10.0)).await.status,
+        RunStatus::Counted
+    );
+    assert_eq!(reason(&player.upload(&coded(3.0, 11.0)).await), HELD);
 }
 
 #[sqlx::test(migrations = false)]
