@@ -4,8 +4,9 @@ mod shared;
 use axum::{Router, middleware, routing::get};
 use codename_run_api_contract::COMPATIBILITY_PATH;
 use features::{
+    admin,
     compatibility::{MinimumVersions, check_compatibility},
-    players, runs,
+    live_settings, players, runs,
 };
 use shared::security_headers::add_security_headers;
 pub use shared::{base_path::BasePath, database::Database};
@@ -24,7 +25,9 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
         .route(COMPATIBILITY_PATH, get(check_compatibility))
         .with_state(minimum_versions)
         .merge(players::routes(database.clone()))
-        .merge(runs::routes(database));
+        .merge(runs::routes(database.clone()))
+        .merge(live_settings::routes(database.clone()))
+        .merge(admin::routes(database, base_path));
     Ok(base_path
         .mount(routes)
         .layer(middleware::map_response(add_security_headers)))
@@ -32,4 +35,16 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
 
 async fn health() -> &'static str {
     RUNNING_COMMIT
+}
+
+pub async fn invite_owner(database: &Database, name: &str) -> Result<String, String> {
+    let create = async {
+        let mut transaction = database.pool().await?.begin().await?;
+        let token = admin::invite_owner(&mut transaction, name).await?;
+        transaction.commit().await?;
+        Ok(token)
+    };
+    create
+        .await
+        .map_err(|error: admin::AdminError| format!("no invite was made: {error:?}"))
 }

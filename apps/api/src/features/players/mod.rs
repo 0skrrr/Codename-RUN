@@ -3,6 +3,7 @@ mod registration;
 mod token;
 
 pub use authentication::AuthenticatedPlayer;
+pub use token::PlayerToken;
 
 use crate::shared::database::Database;
 use axum::{Router, routing::post};

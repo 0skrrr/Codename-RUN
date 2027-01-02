@@ -97,7 +97,7 @@ fn refuses_text_that_is_hard_to_read() {
 #[test]
 fn refuses_reversed_sizes_and_messages_without_text() {
     let problems = problem_codes(json!({"settings": {
-        "theme.dark.map.trade.minSize": 20,
+        "theme.dark.map.trade.minSize": 0.95,
         "app.maintenance.isOn": true,
         "app.maintenance.text": {"en": "Back soon", "cs": ""}
     }}));

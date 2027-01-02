@@ -67,10 +67,8 @@
       "settings": [
         { "name": "color", "kind": "color", "default": {"light": "#2b1f5c", "dark": "#fff4cf"} },
         { "name": "outline", "kind": "color", "default": {"light": "#ffffff", "dark": "#171a33"} },
-        { "name": "minSize", "kind": "number", "min": 0.5, "max": 20, "step": 0.5, "unit": "px", "default": {"light": 1.5, "dark": 1.5} },
-        { "name": "maxSize", "kind": "number", "min": 1, "max": 40, "step": 0.5, "unit": "px", "default": {"light": 6, "dark": 6} },
-        { "name": "othersOpacity", "kind": "number", "min": 0, "max": 1, "step": 0.05, "default": {"light": 0.35, "dark": 0.35} },
-        { "name": "packetSpeed", "kind": "number", "min": 0.1, "max": 5, "step": 0.1, "unit": "×", "default": {"light": 1, "dark": 1} }
+        { "name": "minSize", "kind": "number", "min": 0.1, "max": 1, "step": 0.05, "unit": "×", "default": {"light": 0.4, "dark": 0.4} },
+        { "name": "maxSize", "kind": "number", "min": 0.1, "max": 1, "step": 0.05, "unit": "×", "default": {"light": 0.85, "dark": 0.85} }
       ]
     }
   ]
