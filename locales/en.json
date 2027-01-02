@@ -527,8 +527,8 @@
   "admin.points.removeTitle": "Remove {name}?",
   "admin.points.removeText": "Whoever holds it loses it.",
   "admin.points.empty": "No strategic points yet.",
-  "admin.points.free": "nobody",
-  "admin.points.owner": "Held by: {owner}, level {level}",
+  "admin.points.free": "Not held by anyone",
+  "admin.points.owner": "Held by a player",
   "admin.points.map": "Show on a map",
   "admin.points.place": "Latitude and longitude",
   "admin.points.placeHint": "For example 49.2265, 17.6667. In most maps, right-click or long-press a place to copy it.",
@@ -552,5 +552,10 @@
   "admin.look.ready": "Start from a ready-made look",
   "admin.look.ready.playful": "Playful (default)",
   "admin.look.ready.paper": "Paper",
-  "admin.look.ready.neon": "Neon"
+  "admin.look.ready.neon": "Neon",
+  "admin.points.strength": "strength {percent} %",
+  "admin.runs.approveRefused": "The run still does not count: {reason}.",
+  "admin.failure.invalidName": "This name is not allowed.",
+  "admin.failure.invalidPlace": "Enter the latitude and longitude as two numbers.",
+  "admin.failure.accountNeeded": "This player has no account, only the app on one phone."
 }

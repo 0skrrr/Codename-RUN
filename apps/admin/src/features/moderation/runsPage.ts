@@ -3,28 +3,32 @@ import { openDialog } from "../../shared/dialog.ts";
 import { button, element, field } from "../../shared/dom.ts";
 import { t } from "../../shared/i18n.ts";
 import { showNotice } from "../../shared/notice.ts";
-import { loadInto, pageTitle } from "../../shared/page.ts";
+import { loadInto, pageTitle, pagedList } from "../../shared/page.ts";
 import { formatTime } from "../../shared/time.ts";
 import { duration, kilometers, playerName, signalList, speed, topSpeed } from "./format.ts";
 import { trackMap } from "./trackMap.ts";
-import type { HeldRun, HeldRunDetail, HeldRunList } from "./types.ts";
+import { COUNTED, ENTRIES_PER_PAGE, type HeldRun, type HeldRunDetail, type HeldRunList, type RunResult } from "./types.ts";
 
 export const MAX_NOTE_LENGTH = 200;
 
 export function runsPage(): HTMLElement {
   const content = element("div", { className: "list" });
-  void showList();
+  showList();
   return element("div", {}, pageTitle(t("admin.page.runs"), t("admin.page.runs.about")), content);
 
-  function showList(): Promise<void> {
-    return loadInto(content, async () => {
-      const { runs, total } = await call<HeldRunList>("GET", "admin/held-runs");
-      if (total === 0) return [element("p", { className: "empty" }, t("admin.runs.empty"))];
-      return [
-        element("p", { className: "hint" }, t("admin.runs.waiting", { count: String(total) })),
-        element("div", { className: "cards" }, ...runs.map(card)),
-      ];
+  function showList(): void {
+    const waiting = element("p", { className: "hint" });
+    const runs = pagedList<HeldRun>({
+      pageSize: ENTRIES_PER_PAGE,
+      emptyText: t("admin.runs.empty"),
+      load: async (_, loaded) => {
+        const page = await call<HeldRunList>("GET", `admin/held-runs?offset=${loaded}`);
+        waiting.textContent = page.total > 0 ? t("admin.runs.waiting", { count: String(page.total) }) : "";
+        return page.runs;
+      },
+      render: (entries) => element("div", { className: "cards" }, ...entries.map(card)),
     });
+    content.replaceChildren(waiting, runs);
   }
 
   function card(run: HeldRun): HTMLElement {
@@ -94,12 +98,18 @@ export function runsPage(): HTMLElement {
       confirmLabel: t(`admin.runs.${decision}`),
       isDangerous: decision === "reject",
       onConfirm: async () => {
-        await call("POST", `${path}/decision`, { decision, note: note.value });
-        showNotice(t(`admin.runs.${decision}Done`));
-        void showList();
+        const input = { decision, note: note.value };
+        const result = await call<RunResult>("POST", `${path}/decision`, input);
+        showNotice(outcome(decision, result));
+        showList();
       },
     });
   }
+}
+
+function outcome(decision: "approve" | "reject", { status, reason }: RunResult): string {
+  if (decision === "reject" || status === COUNTED) return t(`admin.runs.${decision}Done`);
+  return t("admin.runs.approveRefused", { reason: t(`admin.runReason.${reason ?? "unknown"}`) });
 }
 
 function summary(run: HeldRun): string {

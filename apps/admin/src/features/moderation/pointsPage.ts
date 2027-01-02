@@ -1,4 +1,4 @@
-import { call } from "../../shared/api.ts";
+import { ApiFailure, call } from "../../shared/api.ts";
 import { openDialog } from "../../shared/dialog.ts";
 import { button, element, field } from "../../shared/dom.ts";
 import { t } from "../../shared/i18n.ts";
@@ -27,7 +27,6 @@ export function pointsPage(): HTMLElement {
   function card(point: StrategicPoint): HTMLElement {
     const { latitude, longitude } = point;
     const map = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${MAP_ZOOM}/${latitude}/${longitude}`;
-    const owner = point.owner?.name ?? t("admin.points.free");
     return element(
       "section",
       { className: "card" },
@@ -45,7 +44,10 @@ export function pointsPage(): HTMLElement {
       element(
         "p",
         { className: "hint" },
-        t("admin.points.owner", { owner, level: String(point.level) }),
+        point.ownerId
+          ? element("a", { href: `#players/${point.ownerId}` }, t("admin.points.owner"))
+          : t("admin.points.free"),
+        point.ownerId && ` · ${t("admin.points.strength", { percent: String(point.strengthPercent) })}`,
         " · ",
         element("a", { href: map, target: "_blank", rel: "noreferrer" }, t("admin.points.map")),
       ),
@@ -63,9 +65,10 @@ export function pointsPage(): HTMLElement {
       ],
       confirmLabel: t("admin.points.save"),
       onConfirm: async () => {
+        if (!COORDINATES.test(place.value)) throw new ApiFailure("invalidPlace");
         const [, latitude, longitude] = COORDINATES.exec(place.value) ?? [];
         const change = { name: name.value, latitude: Number(latitude), longitude: Number(longitude) };
-        const path = `admin/strategic-points${point ? `/${point.pointId}` : ""}`;
+        const path = `admin/strategic-points${point ? `/${point.id}` : ""}`;
         await call(point ? "PUT" : "POST", path, change);
         showNotice(t("admin.points.saved"));
         void show();
@@ -80,7 +83,7 @@ export function pointsPage(): HTMLElement {
       confirmLabel: t("admin.points.remove"),
       isDangerous: true,
       onConfirm: async () => {
-        await call("DELETE", `admin/strategic-points/${point.pointId}`);
+        await call("DELETE", `admin/strategic-points/${point.id}`);
         void show();
       },
     });

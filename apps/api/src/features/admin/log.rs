@@ -29,6 +29,19 @@ pub enum Action {
     SignedIn,
     SettingsPublished,
     SettingsRestored,
+    HeldRunOpened,
+    RunApproved,
+    RunRejected,
+    RunRevoked,
+    PlayerSuspended,
+    PlayerRestored,
+    PlayerRenamed,
+    PlayerPasswordReset,
+    PlayerDeleted,
+    ReportClosed,
+    PointAdded,
+    PointChanged,
+    PointRemoved,
 }
 
 impl Action {
@@ -41,6 +54,19 @@ impl Action {
             Self::SignedIn => "signedIn",
             Self::SettingsPublished => "settingsPublished",
             Self::SettingsRestored => "settingsRestored",
+            Self::HeldRunOpened => "heldRunOpened",
+            Self::RunApproved => "runApproved",
+            Self::RunRejected => "runRejected",
+            Self::RunRevoked => "runRevoked",
+            Self::PlayerSuspended => "playerSuspended",
+            Self::PlayerRestored => "playerRestored",
+            Self::PlayerRenamed => "playerRenamed",
+            Self::PlayerPasswordReset => "playerPasswordReset",
+            Self::PlayerDeleted => "playerDeleted",
+            Self::ReportClosed => "reportClosed",
+            Self::PointAdded => "pointAdded",
+            Self::PointChanged => "pointChanged",
+            Self::PointRemoved => "pointRemoved",
         }
     }
 }

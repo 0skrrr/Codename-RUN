@@ -17,7 +17,7 @@ const MESSAGES: [(&str, &str); 2] = [
     ("app.maintenance.isOn", "app.maintenance.text"),
 ];
 
-const NEVER_ABOVE: [(&str, &str); 7] = [
+const NEVER_ABOVE: [(&str, &str); 8] = [
     ("rules.trade.capacityPerRun", "rules.trade.maxCapacity"),
     ("rules.trade.minShipment", "rules.trade.storageLimit"),
     (
@@ -40,6 +40,7 @@ const NEVER_ABOVE: [(&str, &str); 7] = [
         "rules.antiCheat.groundMaxKmh",
         "rules.antiCheat.flightMaxKmh",
     ),
+    ("rules.trade.minShipment", "rules.trade.maxCapacity"),
 ];
 
 pub fn problems(settings: &LiveSettings) -> Vec<Problem> {

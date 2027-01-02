@@ -7,9 +7,7 @@ import { loadInto, pageTitle } from "../../shared/page.ts";
 import { formatTime } from "../../shared/time.ts";
 import { duration, kilometers, playerName, signalList } from "./format.ts";
 import { MAX_NOTE_LENGTH, facts } from "./runsPage.ts";
-import type { PlayerDetail, PlayerOverview, PlayerRun } from "./types.ts";
-
-const COUNTED = "counted";
+import { COUNTED, type PlayerDetail, type PlayerOverview, type PlayerRun } from "./types.ts";
 
 interface Step {
   name: string;

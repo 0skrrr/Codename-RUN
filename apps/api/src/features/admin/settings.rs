@@ -2,6 +2,7 @@ use super::{
     AdminState,
     error::{AdminError, AdminErrorCode, Input},
     log::{self, Action, Entry, PageQuery},
+    note::Note,
     session::SignedInAdmin,
 };
 use crate::{
@@ -18,8 +19,6 @@ use axum::{
 };
 use codename_run_live_settings::{Look, Problem, SettingGroup, SettingsDocument, TextOverrides};
 use serde::{Deserialize, Serialize};
-
-const MAX_NOTE_LENGTH: usize = 200;
 
 #[derive(Serialize)]
 pub struct SettingsOverview {
@@ -39,7 +38,7 @@ pub struct CheckResult {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Publication {
     based_on: i64,
-    note: String,
+    note: Note,
     document: SettingsDocument,
 }
 
@@ -93,15 +92,11 @@ pub async fn publish(
     admin: SignedInAdmin,
     Input(publication): Input<Publication>,
 ) -> Result<(StatusCode, Json<Published>), AdminError> {
-    let note = publication.note.trim();
-    if note.chars().count() > MAX_NOTE_LENGTH {
-        return Err(AdminErrorCode::InvalidRequest.into());
-    }
     let new_revision = NewRevision {
         based_on: publication.based_on,
         document: publication.document,
         admin_name: &admin.name,
-        note,
+        note: publication.note.as_text(),
         restored_revision: None,
     };
     save(&state, new_revision, Action::SettingsPublished).await

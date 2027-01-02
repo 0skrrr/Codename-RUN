@@ -2,6 +2,8 @@ mod admins;
 mod error;
 mod invites;
 mod log;
+mod moderation;
+mod note;
 mod one_time_codes;
 mod panel_files;
 mod passwords;
@@ -52,6 +54,7 @@ pub fn routes(database: Database, base_path: &BasePath) -> Router {
             post(settings::restore),
         )
         .route("/log", get(log::list))
+        .merge(moderation::routes())
         .layer(middleware::from_fn(session::refuse_other_sites))
         .with_state(state);
     Router::new()
