@@ -18,6 +18,7 @@ const METERS_PER_LATITUDE_DEGREE = 111_195;
 const SCREEN_ON_SECONDS = 30;
 const SCREEN_OFF_SECONDS = 120;
 const LOWEST_SHARE_OF_SCREEN_ON_RATE = 0.9;
+const MOVE_TIMEOUT_MS = 5000;
 const FIRST_POSITIONS = 5;
 const LONGEST_ALLOWED_GAP_MS = 5000;
 
@@ -40,6 +41,7 @@ for (const permission of PERMISSIONS) {
 }
 adb("shell", "cmd", "location", "set-location-enabled", "true");
 
+let missedMoves = 0;
 const walkStart = Date.now();
 const walking = setInterval(moveOn, 1000);
 try {
@@ -50,8 +52,9 @@ try {
   report("Everything passed");
 } finally {
   clearInterval(walking);
-  save("at-the-end");
-  writeFileSync(new URL("logcat.txt", RESULTS), adb("logcat", "-d"));
+  report(`Moves the emulator missed: ${missedMoves}`);
+  collect("the last screenshot", () => save("at-the-end"));
+  collect("the log", () => writeFileSync(new URL("logcat.txt", RESULTS), adb("logcat", "-d")));
 }
 
 async function recordWithTheScreenOff(): Promise<void> {
@@ -164,7 +167,18 @@ async function finishTheRun(): Promise<void> {
 function moveOn(): void {
   const meters = ((Date.now() - walkStart) / 1000) * SPEED_METERS_PER_SECOND;
   const latitude = 49.2265 + meters / METERS_PER_LATITUDE_DEGREE;
-  execFile("adb", ["emu", "geo", "fix", "17.6707", latitude.toFixed(7), "230"], () => {});
+  const command = ["emu", "geo", "fix", "17.6707", latitude.toFixed(7), "230"];
+  execFile("adb", command, { timeout: MOVE_TIMEOUT_MS }, (error) => {
+    if (error) missedMoves += 1;
+  });
+}
+
+function collect(what: string, write: () => void): void {
+  try {
+    write();
+  } catch (error) {
+    report(`Could not save ${what}: ${String(error)}`);
+  }
 }
 
 function wake(): void {
