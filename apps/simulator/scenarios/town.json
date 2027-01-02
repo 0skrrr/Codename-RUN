@@ -1,0 +1,95 @@
+{
+  "name": "A month in town",
+  "description": "A believable town of 70 players for four weeks, with a few cheaters. For judging the game as a whole.",
+  "days": 28,
+  "population": [
+    {
+      "persona": "casual",
+      "count": 12
+    },
+    {
+      "persona": "regular",
+      "count": 8
+    },
+    {
+      "persona": "commuter",
+      "count": 3
+    },
+    {
+      "persona": "walker",
+      "count": 4
+    },
+    {
+      "persona": "fast",
+      "count": 3
+    },
+    {
+      "persona": "elite",
+      "count": 1
+    },
+    {
+      "persona": "marathoner",
+      "count": 2
+    },
+    {
+      "persona": "cyclist",
+      "count": 5
+    },
+    {
+      "persona": "attacker",
+      "count": 3
+    },
+    {
+      "persona": "defender",
+      "count": 3
+    },
+    {
+      "persona": "trader",
+      "count": 3
+    },
+    {
+      "persona": "pointHunter",
+      "count": 3
+    },
+    {
+      "persona": "friends",
+      "count": 4
+    },
+    {
+      "persona": "watchUser",
+      "count": 4
+    },
+    {
+      "persona": "cheapPhone",
+      "count": 2
+    },
+    {
+      "persona": "offline",
+      "count": 2
+    },
+    {
+      "persona": "driver",
+      "count": 1
+    },
+    {
+      "persona": "bikeAsRun",
+      "count": 2
+    },
+    {
+      "persona": "replayer",
+      "count": 1
+    },
+    {
+      "persona": "locationFaker",
+      "count": 1
+    },
+    {
+      "persona": "partTimeCheater",
+      "count": 3
+    }
+  ],
+  "goals": {
+    "maxHonestSuspectedPercent": 2,
+    "minCheatsCaughtPercent": 80
+  }
+}
