@@ -621,3 +621,84 @@ dialog::backdrop {
     grid-row: 2;
   }
 }
+
+.list {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.list > :not(button) {
+  width: 100%;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.signals {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.run-review {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.run-review > div {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.track-map {
+  width: 100%;
+  border-radius: 0.5rem;
+  background: var(--page);
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.track-map .track {
+  stroke: var(--muted);
+}
+
+.track-map .mocked {
+  stroke: var(--problem);
+}
+
+.track-map .start {
+  fill: var(--card);
+  stroke: var(--ink);
+}
+
+.track-map .end {
+  fill: var(--ink);
+}
+
+dialog code {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .run-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -6,6 +6,11 @@ import { loadInto } from "./shared/page.ts";
 import { adminsPage } from "./features/admins/adminsPage.ts";
 import type { AdminProfile } from "./features/admins/types.ts";
 import { logPage } from "./features/log/logPage.ts";
+import { playerPage } from "./features/moderation/playerPage.ts";
+import { playersPage } from "./features/moderation/playersPage.ts";
+import { pointsPage } from "./features/moderation/pointsPage.ts";
+import { reportsPage } from "./features/moderation/reportsPage.ts";
+import { runsPage } from "./features/moderation/runsPage.ts";
 import { historyPage } from "./features/settings/historyPage.ts";
 import { lookPage } from "./features/settings/lookPage.ts";
 import { publishBar } from "./features/settings/publishBar.ts";
@@ -13,11 +18,12 @@ import { settingsPage } from "./features/settings/settingsPage.ts";
 import { textsPage } from "./features/settings/textsPage.ts";
 import { Workspace } from "./features/settings/workspace.ts";
 
-type PageName = "look" | "app" | "texts" | "rules" | "history" | "admins" | "log";
+type PageName = "look" | "app" | "texts" | "rules" | "points" | "runs" | "players" | "reports" | "history" | "admins" | "log";
 
 const NAVIGATION: readonly { id: string; pages: readonly PageName[] }[] = [
   { id: "app", pages: ["look", "app", "texts"] },
-  { id: "game", pages: ["rules"] },
+  { id: "game", pages: ["rules", "points"] },
+  { id: "moderation", pages: ["runs", "reports", "players"] },
   { id: "panel", pages: ["history", "admins", "log"] },
 ];
 const FIRST_PAGE: PageName = "look";
@@ -32,19 +38,23 @@ export function openShell(panel: HTMLElement, admin: AdminProfile, onSignedOut: 
     const content = element("main", { id: "content", tabIndex: -1 });
     const links = new Map<PageName, HTMLAnchorElement>();
     const draw = (): void => {
-      const name = currentPage(links);
+      const [name, detail] = currentPage(links);
       for (const [page, link] of links) {
         if (page === name) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       }
-      replaceChildren(content, pageContent(name));
+      replaceChildren(content, pageContent(name, detail));
     };
-    const pageContent = (name: PageName): HTMLElement => {
+    const pageContent = (name: PageName, detail: string): HTMLElement => {
       const pages: Readonly<Record<PageName, () => HTMLElement>> = {
         look: () => lookPage(workspace),
         app: () => settingsPage(workspace, "app"),
         texts: () => textsPage(workspace),
         rules: () => settingsPage(workspace, "rules"),
+        points: pointsPage,
+        runs: runsPage,
+        reports: reportsPage,
+        players: () => (detail ? playerPage(detail) : playersPage()),
         history: () => historyPage(workspace, draw),
         admins: () => adminsPage(admin),
         log: logPage,
@@ -73,9 +83,9 @@ export function openShell(panel: HTMLElement, admin: AdminProfile, onSignedOut: 
   });
 }
 
-function currentPage(links: ReadonlyMap<PageName, unknown>): PageName {
-  const name = location.hash.slice(1) as PageName;
-  return links.has(name) ? name : FIRST_PAGE;
+function currentPage(links: ReadonlyMap<PageName, unknown>): [PageName, string] {
+  const [name = "", detail = ""] = location.hash.slice(1).split("/");
+  return links.has(name as PageName) ? [name as PageName, detail] : [FIRST_PAGE, ""];
 }
 
 function sideNavigation(
