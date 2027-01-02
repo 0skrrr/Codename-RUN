@@ -56,6 +56,7 @@ try {
   collect("the last screenshot", () => save("at-the-end"));
   collect("the log", () => writeFileSync(new URL("logcat.txt", RESULTS), adb("logcat", "-d")));
 }
+process.exit();
 
 async function recordWithTheScreenOff(): Promise<void> {
   const page = await AppPage.open();
