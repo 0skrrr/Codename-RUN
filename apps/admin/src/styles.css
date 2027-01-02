@@ -592,12 +592,15 @@ dialog::backdrop {
 
 @media (max-width: 48rem) {
   .shell {
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
   }
 
   nav {
     position: static;
+    gap: 0.5rem;
     height: auto;
+    padding-block: 1rem;
     border-inline-end: 0;
     border-bottom: 1px solid var(--line);
   }
@@ -605,6 +608,15 @@ dialog::backdrop {
   nav ul {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  nav footer {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .table-scroll table {
+    min-width: 44rem;
   }
 
   .setting {
