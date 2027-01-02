@@ -116,6 +116,9 @@ impl Recording {
             app_version: self.started.app_version,
             started_at_ms: self.started.at_ms,
             finished_at_ms: self.last_saved_ms,
+            activity: None,
+            kind: None,
+            start_code: None,
             segments: self.segments,
         })
     }

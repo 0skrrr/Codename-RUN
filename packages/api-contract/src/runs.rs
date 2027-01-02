@@ -1,4 +1,4 @@
-use crate::Platform;
+use crate::{Platform, RunResult};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{fmt, ops::RangeInclusive};
@@ -30,7 +30,29 @@ pub struct FinishedRun {
     pub app_version: Version,
     pub started_at_ms: i64,
     pub finished_at_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activity: Option<Activity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<RunKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_code: Option<Uuid>,
     pub segments: Vec<TrackSegment>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Activity {
+    #[default]
+    Run,
+    Ride,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunKind {
+    #[default]
+    Territory,
+    TradeRoute,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -59,6 +81,8 @@ pub struct TrackPoint {
     pub speed_meters_per_second: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bearing_degrees: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps_per_minute: Option<f64>,
     pub is_mock: bool,
 }
 
@@ -134,7 +158,7 @@ fn check_period(start_ms: i64, end_ms: i64) -> Result<(), RunProblem> {
     Ok(())
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunSummary {
     pub run_id: RunId,
@@ -144,6 +168,8 @@ pub struct RunSummary {
     pub finished_at_ms: i64,
     pub point_count: u32,
     pub uploaded_at_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<RunResult>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -185,7 +211,7 @@ pub struct ListRunsQuery {
     pub before: Option<RunCursor>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunList {
     pub runs: Vec<RunSummary>,

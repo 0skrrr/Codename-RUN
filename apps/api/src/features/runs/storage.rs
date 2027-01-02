@@ -223,6 +223,7 @@ impl TryFrom<RunRow> for RunSummary {
             finished_at_ms: row.finished_at_ms,
             point_count: row.point_count.try_into().map_err(ApiError::unavailable)?,
             uploaded_at_ms: row.uploaded_at_ms,
+            result: None,
         })
     }
 }

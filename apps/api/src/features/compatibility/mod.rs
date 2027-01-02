@@ -19,6 +19,7 @@ struct MinimumVersionsFile {
     macos: Version,
     windows: Version,
     linux: Version,
+    garmin: Version,
 }
 
 #[derive(Debug)]
@@ -41,6 +42,7 @@ impl MinimumVersions {
             Platform::Macos => &self.by_platform.macos,
             Platform::Windows => &self.by_platform.windows,
             Platform::Linux => &self.by_platform.linux,
+            Platform::Garmin => &self.by_platform.garmin,
         }
     }
 
@@ -70,18 +72,11 @@ pub async fn check_compatibility(
 mod tests {
     use super::*;
 
-    const PLATFORMS: [Platform; 4] = [
-        Platform::Android,
-        Platform::Macos,
-        Platform::Windows,
-        Platform::Linux,
-    ];
-
     #[test]
     fn never_requires_a_version_newer_than_this_release() {
         let versions = MinimumVersions::load().unwrap();
 
-        for platform in PLATFORMS {
+        for platform in Platform::ALL {
             assert!(versions.for_platform(platform) <= &versions.server);
         }
     }
@@ -94,6 +89,7 @@ mod tests {
                 macos: Version::new(0, 1, 0),
                 windows: Version::new(0, 1, 0),
                 linux: Version::new(0, 1, 0),
+                garmin: Version::new(0, 1, 0),
             },
             server: Version::new(0, 4, 0),
         };
