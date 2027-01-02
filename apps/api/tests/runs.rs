@@ -225,7 +225,7 @@ async fn stores_only_a_hash_of_the_token(pool: PgPool) {
     let player = Player::register(&server(Database::from_pool(pool.clone()))).await;
 
     let is_token_stored: bool =
-        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM players WHERE token_hash::text LIKE '%' || $1 || '%' OR convert_from(token_hash, 'LATIN1') LIKE '%' || $1 || '%')")
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM players WHERE token_hash = decode($1, 'hex') OR position(convert_to($1, 'UTF8') IN token_hash) > 0)")
             .bind(&player.token)
             .fetch_one(&pool)
             .await
