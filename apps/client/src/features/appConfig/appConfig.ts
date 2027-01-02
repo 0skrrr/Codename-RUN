@@ -1,14 +1,14 @@
-import { invoke } from "@tauri-apps/api/core";
+import { call } from "../../shared/api/backend.ts";
 import { Signal } from "../../shared/signal.ts";
 import type { AppConfig } from "./types.ts";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
 export async function loadAppConfig(): Promise<Signal<AppConfig>> {
-  const config = new Signal(await invoke<AppConfig>("app_config"));
+  const config = new Signal(await call<AppConfig>("app_config"));
   const refresh = async () => {
     try {
-      const fresh = await invoke<AppConfig>("refresh_app_config");
+      const fresh = await call<AppConfig>("refresh_app_config");
       if (JSON.stringify(fresh) !== JSON.stringify(config.value)) config.set(fresh);
     } catch (error) {
       console.warn("The app settings could not be refreshed", error);

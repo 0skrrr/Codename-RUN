@@ -6,4 +6,5 @@ pub mod json_body;
 pub mod passwords;
 pub mod positions;
 pub mod security_headers;
+pub mod site_files;
 pub mod text_codes;

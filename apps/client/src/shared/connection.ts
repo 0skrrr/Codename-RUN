@@ -2,6 +2,7 @@ import type { Fetched } from "./api/commands.ts";
 import { problemCode, problemText } from "./problems.ts";
 import { Signal } from "./signal.ts";
 
+export const isPlaying = new Signal(false);
 export const isOnline = new Signal(true);
 export const isSessionEnded = new Signal(false);
 export const isUpdateRequired = new Signal(false);
@@ -9,6 +10,7 @@ export const isUpdateRequired = new Signal(false);
 export async function load<Value>(
   request: () => Promise<Fetched<Value>>,
 ): Promise<Value | null> {
+  if (!isPlaying.value) return null;
   try {
     const { value, isLive } = await request();
     isOnline.set(isLive);
@@ -22,7 +24,7 @@ export async function load<Value>(
 export function noteProblem(error: unknown): void {
   const code = problemCode(error);
   if (code === "unreachable") isOnline.set(false);
-  if (code === "unauthorized") isSessionEnded.set(true);
+  if (code === "unauthorized" && isPlaying.value) isSessionEnded.set(true);
   if (code === "updateRequired") isUpdateRequired.set(true);
 }
 

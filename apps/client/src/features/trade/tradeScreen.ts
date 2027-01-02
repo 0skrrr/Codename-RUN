@@ -30,7 +30,7 @@ export function tradeScreen({ trade, config, onRoute, onBase }: TradeScreenOptio
       ? el("ul", { class: "list" }, ...routes.map((route) => routeItem(route, onRoute)))
       : hint(t("trade.noRoutes")),
     config.app.switches.showShipments && shipments.length > 0
-      ? el("section", {}, el("h2", {}, t("trade.shipments")), shipmentList(shipments, routes))
+      ? el("section", { class: "stack" }, el("h2", {}, t("trade.shipments")), shipmentList(shipments, routes))
       : null,
   );
 }

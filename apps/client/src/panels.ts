@@ -5,7 +5,7 @@ import type { Signal } from "./shared/signal.ts";
 import { player, refreshPlayer } from "./features/accounts/player.ts";
 import type { AppConfig } from "./features/appConfig/types.ts";
 import type { MapScreen } from "./features/map/screen/mapScreen.ts";
-import { type LngLat, NO_TRADE } from "./features/map/types.ts";
+import { NO_TRADE } from "./features/map/types.ts";
 import type { Shell, Tab } from "./features/navigation/shell.ts";
 import { runTrack } from "./features/runs/commands.ts";
 import type { HistoryRun } from "./features/runs/history.ts";
@@ -14,7 +14,7 @@ import type { Track } from "./features/runs/types.ts";
 import { standingsScreen } from "./features/standings/standingsScreen.ts";
 import { routeCard } from "./features/trade/routeCard.ts";
 import { tradeScreen } from "./features/trade/tradeScreen.ts";
-import { refreshTrade, trade } from "./features/trade/tradeState.ts";
+import { trade } from "./features/trade/tradeState.ts";
 import { youScreen } from "./features/you/youScreen.ts";
 import { zonePicker } from "./features/you/zonePicker.ts";
 
@@ -28,18 +28,22 @@ export interface PanelOptions {
 
 const WIDE_LAYOUT = matchMedia("(min-width: 760px)");
 const PANEL_WIDTH = 400;
-const TRACK_PADDING = 60;
 
 export class Panels {
   readonly #options: PanelOptions;
   #isRunActive = false;
   #opened = 0;
+  #padding = "";
 
   constructor(options: PanelOptions) {
     this.#options = options;
     const { shell, config } = options;
-    shell.tab.subscribe((tab) => void this.#show(tab));
+    shell.tab.subscribe((tab) => {
+      if (tab !== "map" && !this.#isRunActive) options.screen.map.setTrack([]);
+      void this.#show(tab);
+    });
     trade.subscribe(() => this.#tradeChanged());
+    new ResizeObserver(() => this.#keepFocusVisible()).observe(shell.cards);
     config.subscribe(({ app, rules }) => {
       shell.setTabShown("trade", rules.trade.isOn && app.switches.showTradeRoutes);
       shell.setTabShown("standings", app.switches.showStandings);
@@ -60,6 +64,7 @@ export class Panels {
     const position = track.at(-1)?.at(-1);
     map.setTrack(track);
     map.setPosition(position);
+    this.#keepFocusVisible();
     map.followPosition();
   }
 
@@ -76,12 +81,22 @@ export class Panels {
 
   async #show(tab: Tab): Promise<void> {
     const { shell, screen } = this.#options;
-    const left = tab !== "map" && WIDE_LAYOUT.matches ? PANEL_WIDTH : 0;
-    screen.map.setPadding({ top: 0, right: 0, bottom: 0, left });
+    this.#keepFocusVisible();
     if (tab === "map") return;
     const request = ++this.#opened;
     const content = await this.#content(tab);
     if (request === this.#opened) shell.showPanel(content);
+  }
+
+  #keepFocusVisible(): void {
+    const { shell, screen } = this.#options;
+    const isWide = WIDE_LAYOUT.matches;
+    const left = isWide && shell.tab.value !== "map" ? PANEL_WIDTH : 0;
+    const bottom = isWide ? 0 : shell.cards.offsetHeight + (this.#isRunActive ? shell.run.offsetHeight : 0);
+    const padding = `${bottom}:${left}`;
+    if (padding === this.#padding) return;
+    this.#padding = padding;
+    screen.map.setPadding({ top: 0, right: 0, bottom, left });
   }
 
   async #content(tab: Exclude<Tab, "map">): Promise<HTMLElement> {
@@ -134,9 +149,11 @@ export class Panels {
     const { config, shell, screen } = this.#options;
     if (!trade.value) return;
     if (!WIDE_LAYOUT.matches) shell.tab.set("map");
-    void screen.cards.open(routeCard(route, trade.value, config.value.rules.trade.minShipment));
-    const middle = route.hexes[Math.floor(route.hexes.length / 2)];
-    if (middle) screen.map.showHex(middle[0]);
+    const card = routeCard(route, trade.value, config.value.rules.trade.minShipment);
+    void screen.cards.open(card).then(() => {
+      this.#keepFocusVisible();
+      screen.map.showHexes(route.hexes.map(([cell]) => cell));
+    });
   }
 
   #openRun(run: HistoryRun): void {
@@ -146,7 +163,7 @@ export class Panels {
       const points = track.flat();
       if (points.length === 0 || this.#isRunActive) return;
       screen.map.setTrack(track);
-      screen.map.showBounds(boundsOf(points), TRACK_PADDING);
+      screen.map.showPoints(points);
     };
     const back = () => {
       screen.map.setTrack([]);
@@ -201,17 +218,5 @@ export class Panels {
 }
 
 export function mountPanels(options: PanelOptions): Panels {
-  void refreshTrade();
   return new Panels(options);
-}
-
-function boundsOf(points: readonly LngLat[]): [number, number, number, number] {
-  const longitudes = points.map(([longitude]) => longitude);
-  const latitudes = points.map(([, latitude]) => latitude);
-  return [
-    Math.min(...longitudes),
-    Math.min(...latitudes),
-    Math.max(...longitudes),
-    Math.max(...latitudes),
-  ];
 }

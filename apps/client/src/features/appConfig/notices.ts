@@ -1,3 +1,4 @@
+import { isWebsite } from "../../shared/api/backend.ts";
 import { isOnline, isUpdateRequired } from "../../shared/connection.ts";
 import { actionButton, el } from "../../shared/dom.ts";
 import { localized, t } from "../../shared/i18n.ts";
@@ -22,6 +23,7 @@ export function mountNotices(
     offline.textContent = isLive ? "" : t("connection.offline");
   });
   mountAnnouncement(announcement, config);
+  if (isWebsite) return;
   mountUpdateBanner(update, { onUpdateRequired: () => isUpdateRequired.set(true), isRunActive });
 }
 
@@ -34,6 +36,7 @@ export function mountCovers(config: Signal<AppConfig>, isRunActive: () => boolea
       el("p", {}, text),
     ]);
   });
+  if (isWebsite) return;
   const required = cover("update-required");
   isUpdateRequired.subscribe((isNeeded) => {
     if (!isNeeded) return;

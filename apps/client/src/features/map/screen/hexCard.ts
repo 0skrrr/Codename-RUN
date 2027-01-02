@@ -3,12 +3,13 @@ import type { HexDetail } from "../../../shared/api/types.ts";
 import { attempt } from "../../../shared/connection.ts";
 import { actionButton, confirmButton, el } from "../../../shared/dom.ts";
 import { type Fact, factList } from "../../../shared/facts.ts";
-import { formatDate, t } from "../../../shared/i18n.ts";
+import { formatDate, formatNumber, t } from "../../../shared/i18n.ts";
 import { playerName } from "../../../shared/playerName.ts";
 import { problemText } from "../../../shared/problems.ts";
 import type { AppConfig } from "../../appConfig/types.ts";
 
 const PERCENT_PER_STRENGTH = 100;
+const STRENGTH_ROUNDING = 10;
 const REPORT_REASONS: readonly ReportReason[] = ["cheating", "offensiveName"];
 
 export async function hexCard(
@@ -49,7 +50,7 @@ function heading(text: string, subtitle: string): HTMLElement {
 }
 
 function strengthPips(percent: number, maxStrength: number): HTMLElement {
-  const strength = (percent / PERCENT_PER_STRENGTH).toFixed(1).replace(/\.0$/, "");
+  const strength = formatNumber(Math.round(percent / STRENGTH_ROUNDING) / STRENGTH_ROUNDING);
   const label = t("hex.strength", { strength, max: String(maxStrength) });
   const pips = Array.from({ length: maxStrength }, (_, index) => {
     const fill = Math.min(Math.max(percent - index * PERCENT_PER_STRENGTH, 0), PERCENT_PER_STRENGTH);

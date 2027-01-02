@@ -16,7 +16,7 @@ import { addIcons } from "./board/icons.ts";
 import { gameLayers, gameStyle, type SourceName, SOURCES, STRENGTH_ZOOM, TRADE_LAYER } from "./board/layers.ts";
 import { assignColorSlots, type ColorSlots } from "./board/ownerColors.ts";
 import { placeFeatures } from "./board/places.ts";
-import { containsBounds, hexCount, hexEdgePixels, padded, readableResolution } from "./board/resolution.ts";
+import { boundsAround, containsBounds, hexCount, hexEdgePixels, padded, readableResolution } from "./board/resolution.ts";
 import { type PlacedHex, placeHexes, strengthFeatures } from "./board/strength.ts";
 import { territoryFeatures } from "./board/territory.ts";
 import { shipmentPosition, tradeFeatures } from "./board/trade.ts";
@@ -43,6 +43,7 @@ const DEFAULT_FULL_STRENGTH = 300;
 const SHIPMENT_REFRESH_MS = 5000;
 const FOLLOW_ZOOM = 16;
 const FOCUS_MS = 700;
+const FIT_PADDING = 50;
 
 export class GameMap {
   readonly #map: MapLibreMap;
@@ -180,8 +181,7 @@ export class GameMap {
     if (this.#position) this.showPoint(this.#position);
   }
 
-  showPoint(center: LngLat): void {
-    const zoom = Math.max(this.#map.getZoom(), FOLLOW_ZOOM);
+  showPoint(center: LngLat, zoom = Math.max(this.#map.getZoom(), FOLLOW_ZOOM)): void {
     this.#map.easeTo({ center, zoom, duration: FOCUS_MS });
   }
 
@@ -189,8 +189,14 @@ export class GameMap {
     this.showPoint(hexCenter(cell));
   }
 
-  showBounds([west, south, east, north]: Bounds, padding: number): void {
-    this.#map.fitBounds([west, south, east, north], { padding, maxZoom: FOLLOW_ZOOM, duration: 0 });
+  showHexes(cells: readonly string[]): void {
+    this.showPoints(cells.map(hexCenter));
+  }
+
+  showPoints(points: readonly LngLat[]): void {
+    if (points.length === 0) return;
+    const options = { padding: FIT_PADDING, maxZoom: FOLLOW_ZOOM, duration: FOCUS_MS };
+    this.#map.fitBounds(boundsAround(points), options);
   }
 
   setPadding(padding: { top: number; right: number; bottom: number; left: number }): void {

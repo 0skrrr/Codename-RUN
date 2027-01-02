@@ -7,7 +7,7 @@ interface TerritoryBox {
 }
 
 const DETAIL_LEVELS = [
-  { resolution: 11, maxSideDegrees: 0.4 },
+  { resolution: 11, maxSideDegrees: 0.25 },
   { resolution: 9, maxSideDegrees: 3 },
   { resolution: 7, maxSideDegrees: 20 },
 ] as const;

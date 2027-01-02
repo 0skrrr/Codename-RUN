@@ -1,3 +1,4 @@
+import { isWebsite } from "../../shared/api/backend.ts";
 import { deleteServerRun, fetchServerRuns } from "../../shared/api/commands.ts";
 import type { RunSummary } from "../../shared/api/types.ts";
 import { attempt, load } from "../../shared/connection.ts";
@@ -16,6 +17,7 @@ export interface HistoryOptions {
   readonly onOpen: (run: HistoryRun) => void;
 }
 
+const APP_DOWNLOADS = "https://github.com/0skrrr/Codename-RUN/releases/latest";
 const MILLISECONDS_PER_SECOND = 1000;
 const METERS_PER_KILOMETER = 1000;
 
@@ -44,7 +46,7 @@ export async function historyScreen(options: HistoryOptions): Promise<HTMLElemen
 
   show();
   const title = el("h1", {}, t("navigation.runs"));
-  return el("div", { class: "page" }, title, uploadLines(), list, empty, more, message);
+  return el("div", { class: "page" }, title, uploadLines(), list, empty, appLink(), more, message);
 }
 
 export function runDetail(
@@ -76,7 +78,8 @@ export function runDetail(
 
 function historyItem(run: HistoryRun, onOpen: (run: HistoryRun) => void): HTMLElement {
   const button = actionButton("", () => onOpen(run), { class: "list-button" });
-  const summary = runFacts(run).map(([, value]) => value);
+  const [first, second, pace] = runFacts(run).map(([, value]) => value);
+  const summary = [first, second, ...(pace ? [t("runs.pacePerKm", { pace })] : [])];
   button.append(
     el("strong", {}, formatDateTime(run.startedAtMs)),
     el("span", {}, summary.join(" · ")),
@@ -101,7 +104,7 @@ function runFacts({ distanceMeters, durationMs }: HistoryRun): Fact[] {
   return [
     [t("runs.stat.distance"), formatDistance(distanceMeters, language)],
     time,
-    [t("runs.stat.averagePace"), t("runs.pacePerKm", { pace: formatPace(pace) })],
+    [t("runs.stat.averagePace"), formatPace(pace)],
   ];
 }
 
@@ -126,6 +129,12 @@ function uploadLines(): HTMLElement {
 
 function countText(key: string, summary: UploadSummary, name: keyof UploadSummary): string {
   return summary[name] > 0 ? t(key, { count: String(summary[name]) }) : "";
+}
+
+function appLink(): HTMLElement | null {
+  if (!isWebsite) return null;
+  const attributes = { class: "button", href: APP_DOWNLOADS, target: "_blank", rel: "noreferrer" };
+  return el("a", attributes, t("runs.getApp"));
 }
 
 function emptyText(canRecord: boolean): string {

@@ -30,7 +30,7 @@ interface MapScreenOptions {
 }
 
 const START_CENTER: LngLat = [17.6667, 49.2265];
-const START_ZOOM = 14;
+const START_ZOOM = 14.3;
 const MAP_FONT = "16px 'Lexend Variable'";
 const RETRY_AREA_MS = 20_000;
 
@@ -78,7 +78,9 @@ async function showArea(map: GameMap, board: LiveBoard, isFirstVisit: boolean): 
   try {
     const fresh = await newMapArea();
     if (fresh) show(fresh);
-    if (fresh && isFirstVisit) map.showPoint([fresh.area.center.longitude, fresh.area.center.latitude]);
+    if (!fresh || !isFirstVisit) return;
+    const { longitude, latitude } = fresh.area.center;
+    map.showPoint([longitude, latitude], START_ZOOM);
   } catch (error) {
     noteProblem(error);
     setTimeout(() => void showArea(map, board, isFirstVisit && !saved), RETRY_AREA_MS);

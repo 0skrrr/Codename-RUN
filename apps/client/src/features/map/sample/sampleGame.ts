@@ -26,7 +26,7 @@ const POINT_NAMES = ["Zlínský zámek", "Rozhledna Tlustá hora", "Památník T
 export function sampleGame(area: GameArea, center: LngLat, nowMs: number): SampleGame {
   const random = seededRandom(SEED);
   const roads = roadCells(area, center);
-  const players = [samplePlayer(0, "Oskar"), ...RIVAL_NAMES.map((name, i) => samplePlayer(i + 1, name))];
+  const players = [samplePlayer(0, "Aneta"), ...RIVAL_NAMES.map((name, i) => samplePlayer(i + 1, name))];
   const homes = pickHomes(roads, center, players.length, random);
   const owners = growTerritories(homes, random);
   const territory: Territory = {

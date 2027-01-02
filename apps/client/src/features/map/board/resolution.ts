@@ -1,5 +1,5 @@
 import { getHexagonAreaAvg, getHexagonEdgeLengthAvg } from "h3-js";
-import type { Bounds } from "../types.ts";
+import type { Bounds, LngLat } from "../types.ts";
 
 const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686;
 const TILE_PIXELS = 512;
@@ -47,4 +47,15 @@ export function containsBounds(outer: Bounds, inner: Bounds): boolean {
   return (
     outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3]
   );
+}
+
+export function boundsAround(points: readonly LngLat[]): [number, number, number, number] {
+  const longitudes = points.map(([longitude]) => longitude);
+  const latitudes = points.map(([, latitude]) => latitude);
+  return [
+    Math.min(...longitudes),
+    Math.min(...latitudes),
+    Math.max(...longitudes),
+    Math.max(...latitudes),
+  ];
 }

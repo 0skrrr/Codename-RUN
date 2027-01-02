@@ -15,6 +15,7 @@ interface WelcomeOptions {
 const LATER_CODES = ["unreachable", "notConfigured"];
 
 export function openWelcome({ config, notice, onDone }: WelcomeOptions): void {
+  if (document.querySelector("dialog.welcome")) return;
   const body = el("div", { class: "stack" });
   const brand = el("h1", {}, config.app.brand.name);
   const tagline = el("p", { class: "tagline" }, localized(config.app.brand.tagline));

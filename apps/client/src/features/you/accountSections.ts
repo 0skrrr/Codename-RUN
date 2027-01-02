@@ -29,7 +29,6 @@ function withoutAccount({ onChanged }: YouOptions): HTMLElement[] {
       el("p", {}, t("you.signInSwitches")),
       signInForm(() => void onChanged()),
     ),
-    deletion(null, onChanged),
   ];
 }
 
@@ -43,10 +42,7 @@ function withAccount(name: string, { onChanged }: YouOptions): HTMLElement[] {
       await onChanged();
     },
   });
-  return [
-    section(t("you.account"), rename, passwordForm(), signOutButton(onChanged)),
-    deletion(name, onChanged),
-  ];
+  return [section(t("you.account"), rename, passwordForm(), signOutButton(onChanged))];
 }
 
 function passwordForm(): HTMLElement {
@@ -76,7 +72,7 @@ function signOutButton(onChanged: () => Promise<void>): HTMLElement {
   return el("div", { class: "stack" }, button, message);
 }
 
-function deletion(name: string | null, onChanged: () => Promise<void>): HTMLElement {
+export function deletionSection({ name }: Me, { onChanged }: YouOptions): HTMLElement {
   const password = passwordField({ name: "password", label: t("account.password") }, false);
   const confirmation = field({
     name: "confirmation",

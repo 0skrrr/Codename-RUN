@@ -6,7 +6,7 @@ use codename_run_api_contract::COMPATIBILITY_PATH;
 use features::{
     admin, bases,
     compatibility::{MinimumVersions, check_compatibility, for_supported_clients},
-    game, live_settings, map, players, runs, territory, trade_routes,
+    game, live_settings, map, players, runs, territory, trade_routes, website,
 };
 use shared::security_headers::add_security_headers;
 pub use shared::{base_path::BasePath, database::Database};
@@ -32,10 +32,19 @@ pub fn build_router(base_path: &BasePath, database: Database) -> Result<Router, 
             minimum_versions,
         ))
         .merge(live_settings::routes(database.clone()))
+        .merge(website::routes(website_api(&database), base_path))
         .merge(admin::routes(database, base_path));
     Ok(base_path
         .mount(routes)
         .layer(middleware::map_response(add_security_headers)))
+}
+
+fn website_api(database: &Database) -> Router {
+    game_routes(database)
+        .merge(map::routes())
+        .merge(players::registration_routes(database.clone()))
+        .merge(runs::routes(database.clone()))
+        .merge(live_settings::routes(database.clone()))
 }
 
 fn game_routes(database: &Database) -> Router {

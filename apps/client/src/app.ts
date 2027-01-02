@@ -1,5 +1,5 @@
-import { hasPlayer } from "./shared/api/commands.ts";
-import { isSessionEnded } from "./shared/connection.ts";
+import { isWebsite } from "./shared/api/backend.ts";
+import { isPlaying, isSessionEnded } from "./shared/connection.ts";
 import { language, t, useChangedTexts } from "./shared/i18n.ts";
 import type { Signal } from "./shared/signal.ts";
 import { keepPlayerFresh, leaveEndedSession, player, refreshPlayer } from "./features/accounts/player.ts";
@@ -38,13 +38,14 @@ export async function startApp(): Promise<void> {
     shell,
     config,
     theme,
-    canLocate: isPhone,
+    canLocate: isPhone || isWebsite,
     onRouteTap: (routeId) => panels.openRoute(routeId),
   });
   const panels = mountPanels({ shell, config, screen, isPhone, onSignIn: () => welcome(null) });
 
   async function refresh(): Promise<void> {
-    await Promise.all([refreshPlayer(), screen.board.refresh(), refreshTrade()]);
+    await refreshPlayer();
+    await Promise.all([screen.board.refresh(), refreshTrade()]);
   }
 
   function welcome(notice: string | null): void {
@@ -71,8 +72,8 @@ export async function startApp(): Promise<void> {
   player.subscribe(() => panels.playerChanged());
   keepPlayerFresh();
   keepTradeFresh(() => config.value.rules.trade.isOn);
-  if (await hasPlayer().catch(() => true)) await refresh();
-  else welcome(null);
+  await refresh();
+  if (!isPlaying.value) welcome(null);
 }
 
 function followBrand(config: Signal<AppConfig>, isRunActive: () => boolean): void {

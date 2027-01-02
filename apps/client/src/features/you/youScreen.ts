@@ -1,3 +1,4 @@
+import { isWebsite } from "../../shared/api/backend.ts";
 import type { Me } from "../../shared/api/types.ts";
 import { actionButton, el } from "../../shared/dom.ts";
 import { factList } from "../../shared/facts.ts";
@@ -5,7 +6,7 @@ import { formatNumber, t } from "../../shared/i18n.ts";
 import { playerName } from "../../shared/playerName.ts";
 import type { AppConfig } from "../appConfig/types.ts";
 import { mountUpdateSettings } from "../updates/updateView.ts";
-import { accountSections } from "./accountSections.ts";
+import { accountSections, deletionSection } from "./accountSections.ts";
 import { appSections } from "./appSections.ts";
 import { holidaySection } from "./holidaySection.ts";
 import { privacySection } from "./privacySection.ts";
@@ -23,8 +24,6 @@ export interface YouOptions {
 
 export function youScreen(options: YouOptions): HTMLElement {
   const { me, config, isPhone } = options;
-  const update = el("div", { class: "stack" });
-  mountUpdateSettings(update);
   return el(
     "div",
     { class: "page" },
@@ -34,9 +33,16 @@ export function youScreen(options: YouOptions): HTMLElement {
     me && config.rules.holidays.isOn ? holidaySection(me, options) : null,
     me && config.app.switches.watchEnabled ? watchSection() : null,
     ...appSections(config, isPhone),
-    section(t("you.version"), update),
+    isWebsite ? null : updateSection(),
+    me ? deletionSection(me, options) : null,
     el("p", { class: "muted" }, t("you.mapCredit")),
   );
+}
+
+function updateSection(): HTMLElement {
+  const content = el("div", { class: "stack" });
+  mountUpdateSettings(content);
+  return section(t("you.version"), content);
 }
 
 function profile(me: Me): HTMLElement[] {
