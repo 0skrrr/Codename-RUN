@@ -1,10 +1,17 @@
 use super::logbook::{Logbook, ProblemKind};
 use crate::shared::geo::MS_PER_SECOND;
+use axum::{
+    body::{Body, to_bytes},
+    http::{Method, Request, StatusCode, header, response::Parts},
+};
 use codename_run_api_contract::{CLIENT_HEADER, Client, ErrorCode, ErrorResponse};
-use reqwest::{Method, StatusCode, header};
+use hyper_util::{
+    client::legacy::{Client as HttpClient, connect::HttpConnector},
+    rt::TokioExecutor,
+};
 use serde::{Serialize, de::DeserializeOwned};
 use std::{
-    error::Error,
+    io,
     net::SocketAddr,
     sync::Arc,
     time::{Duration, Instant},
@@ -15,7 +22,7 @@ const JSON: &str = "application/json";
 
 #[derive(Clone)]
 pub struct WebClient {
-    http: reqwest::Client,
+    http: HttpClient<HttpConnector, Body>,
     address: String,
     log: Arc<Logbook>,
     delay_ms: [f64; 2],
@@ -104,28 +111,20 @@ impl<'a> Call<'a> {
 }
 
 impl WebClient {
-    pub fn new(
-        address: SocketAddr,
-        log: Arc<Logbook>,
-        delay_ms: [f64; 2],
-    ) -> Result<Self, Box<dyn Error>> {
-        Ok(Self {
-            http: reqwest::Client::builder()
-                .timeout(TIMEOUT)
-                .no_proxy()
-                .build()?,
+    pub fn new(address: SocketAddr, log: Arc<Logbook>, delay_ms: [f64; 2]) -> Self {
+        Self {
+            http: HttpClient::builder(TokioExecutor::new()).build_http(),
             address: format!("http://{address}"),
             log,
             delay_ms,
-        })
+        }
     }
 
-    pub async fn send(&self, call: &Call<'_>) -> Result<Answer, reqwest::Error> {
-        self.travel().await;
+    fn request(&self, call: &Call<'_>) -> Result<Request<Body>, axum::http::Error> {
         let url = format!("{}{}", self.address, call.path);
-        let mut request = self.http.request(call.method.clone(), url);
+        let mut request = Request::builder().method(call.method.clone()).uri(url);
         if let Some(token) = call.token {
-            request = request.bearer_auth(token);
+            request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
         }
         if let Some(client) = &call.client {
             request = request.header(CLIENT_HEADER, client);
@@ -133,18 +132,31 @@ impl WebClient {
         for (name, value) in &call.headers {
             request = request.header(*name, value);
         }
-        if let Some(body) = &call.body {
-            request = request
+        match &call.body {
+            Some(body) => request
                 .header(header::CONTENT_TYPE, JSON)
-                .body(body.clone());
+                .body(Body::from(body.clone())),
+            None => request.body(Body::empty()),
         }
+    }
+
+    async fn exchange(&self, request: Request<Body>) -> Result<(Parts, Vec<u8>), io::Error> {
+        let answer = self.http.request(request).await.map_err(io::Error::other)?;
+        let (head, body) = answer.into_parts();
+        let body = to_bytes(Body::new(body), usize::MAX).await;
+        Ok((head, body.map_err(io::Error::other)?.to_vec()))
+    }
+
+    pub async fn send(&self, call: &Call<'_>) -> Result<Answer, io::Error> {
+        self.travel().await;
+        let request = self.request(call).map_err(io::Error::other)?;
         let started = Instant::now();
-        let response = request.send().await?;
-        let (status, headers) = (response.status(), response.headers().clone());
-        let body = response.bytes().await?.to_vec();
+        let (head, body) = tokio::time::timeout(TIMEOUT, self.exchange(request)).await??;
+        let status = head.status;
         let milliseconds = started.elapsed().as_secs_f64() * MS_PER_SECOND;
         self.log.answered(call.label, status.as_u16(), milliseconds);
-        let cookie = headers
+        let cookie = head
+            .headers
             .get(header::SET_COOKIE)
             .and_then(|cookie| cookie.to_str().ok())
             .and_then(|cookie| cookie.split(';').next())

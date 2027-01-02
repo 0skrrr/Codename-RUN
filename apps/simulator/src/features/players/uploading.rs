@@ -6,11 +6,11 @@ use crate::{
     },
     shared::random::Dice,
 };
+use axum::http::{Method, StatusCode};
 use codename_run_api_contract::{
     Activity, Client, ErrorCode, FinishedRun, RunId, RunKind, RunResult, RunStatus, run_path,
     run_result_path,
 };
-use reqwest::{Method, StatusCode};
 use std::time::Duration;
 
 const RESULT_TRIES: usize = 40;

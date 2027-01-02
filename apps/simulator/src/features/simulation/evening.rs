@@ -3,12 +3,12 @@ use crate::features::{
     streets::Town,
     world::{Call, World},
 };
+use axum::http::Method;
 use codename_run_api_contract::{
     Client, HEX_RESOLUTION, PLAYERS_PATH, Platform, PlayerId, RegisteredPlayer, RunStatus, Secret,
     TERRITORY_PATH, Territory,
 };
 use h3o::LatLng;
-use reqwest::Method;
 use semver::Version;
 use serde::Serialize;
 use std::{collections::HashMap, error::Error};

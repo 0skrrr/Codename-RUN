@@ -36,7 +36,7 @@ impl World {
         advance_game(&game).await?;
         let server = RunningServer::start(game.clone()).await?;
         let log = Arc::new(Logbook::default());
-        let web = WebClient::new(server.address(), log.clone(), delay_ms)?;
+        let web = WebClient::new(server.address(), log.clone(), delay_ms);
         Ok(Self {
             admin: AdminDesk::open(&game, web.clone()).await?,
             time_machine: TimeMachine::new(database.pool()).await?,

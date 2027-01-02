@@ -4,10 +4,10 @@ use crate::features::{
     scenarios::Cheat,
     world::{Call, ProblemKind},
 };
+use axum::http::Method;
 use codename_run_api_contract::{ErrorCode, ME_PATH, Me, STANDINGS_PATH, Standings};
 use futures_util::{StreamExt, stream};
 use h3o::{CellIndex, LatLng};
-use reqwest::Method;
 use serde::Deserialize;
 use std::collections::HashSet;
 

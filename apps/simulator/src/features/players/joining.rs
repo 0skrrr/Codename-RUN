@@ -4,8 +4,8 @@ use super::{
     player::Player,
 };
 use crate::features::world::Call;
+use axum::http::Method;
 use codename_run_api_contract::{PLAYERS_PATH, RegisteredPlayer, Secret};
-use reqwest::Method;
 
 pub async fn join(today: Today<'_>, player: &mut Player) {
     let call = Call::new(Method::POST, "register", PLAYERS_PATH).by(&player.app());

@@ -6,12 +6,12 @@ use crate::features::{
     },
     world::{Call, ProblemKind},
 };
+use axum::http::Method;
 use codename_run_api_contract::{
     CLAIM_WATCH_LINK_PATH, CONFIRM_WATCH_LINK_PATH, ClaimWatchLink, ConfirmWatchLink, Credentials,
     ErrorCode, LinkedWatch, SESSIONS_PATH, SignedIn, WATCH_LINKS_PATH, WATCHES_PATH, WatchLink,
     WatchList, watch_path,
 };
-use reqwest::Method;
 
 async fn sign_in(today: Today<'_>, player: &Player) -> Option<SignedIn> {
     let wanted = Credentials {

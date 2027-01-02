@@ -12,7 +12,7 @@ use crate::{
     features::{scenarios::ErrandKind, world::Call},
     shared::random::Dice,
 };
-use reqwest::Method;
+use axum::http::Method;
 use std::collections::BTreeMap;
 
 pub async fn run_errands(today: Today<'_>, player: &mut Player) {

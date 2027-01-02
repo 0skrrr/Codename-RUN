@@ -3,12 +3,12 @@ use crate::features::{
     players::{Today, player::Player},
     world::Call,
 };
+use axum::http::Method;
 use codename_run_api_contract::{
     ACCOUNT_NAME_PATH, ACCOUNT_PASSWORD_PATH, ACCOUNT_PATH, ACCOUNT_RECOVERY_PATH, ChangeName,
     ChangePassword, CreatedAccount, Credentials, DeleteAccount, ErrorCode, HOLIDAY_PATH, Holiday,
     RecoverAccount, RecoveredAccount, Secret, StartHoliday,
 };
-use reqwest::Method;
 
 const MAX_KIND_LENGTH: usize = 14;
 const HOLIDAY_DAYS: [f64; 2] = [2.0, 10.0];

@@ -3,12 +3,12 @@ use crate::features::{
     players::{Today, player::Player, view::map_around},
     world::ProblemKind,
 };
+use axum::http::Method;
 use codename_run_api_contract::{
     BASE_PATH, ErrorCode, PRIVATE_ZONE_PATH, PlaceBase, PrivateZone, SHIPMENTS_PATH, SendShipment,
     Shipment, TRADE_PATH, Trade, run_path, trade_route_path,
 };
 use h3o::{CellIndex, LatLng};
-use reqwest::Method;
 
 const ZONE_METERS: [f64; 2] = [200.0, 400.0];
 

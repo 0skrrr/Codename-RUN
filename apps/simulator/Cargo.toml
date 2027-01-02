@@ -15,7 +15,7 @@ codename-run-live-settings.workspace = true
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 h3o = "0.12.0"
 rand = "0.10"
-reqwest = { version = "0.13.6", default-features = false, features = ["json"] }
+hyper-util = { version = "0.1.23", default-features = false, features = ["client-legacy", "http1", "tokio"] }
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true

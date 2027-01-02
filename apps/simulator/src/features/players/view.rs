@@ -1,10 +1,10 @@
 use super::{Today, player::Player};
 use crate::features::world::Call;
+use axum::http::Method;
 use codename_run_api_contract::{
     HEX_RESOLUTION, PLACES_PATH, Places, PlacesQuery, TERRITORY_PATH, Territory, TerritoryQuery,
 };
 use h3o::{CellIndex, LatLng};
-use reqwest::Method;
 use std::collections::HashMap;
 
 const VIEW_DEGREES: f64 = 0.06;

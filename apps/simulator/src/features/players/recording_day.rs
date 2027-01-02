@@ -16,11 +16,11 @@ use crate::{
         random::Dice,
     },
 };
+use axum::http::Method;
 use codename_run_api_contract::{
     Activity, FinishedRun, Platform, PlayerId, RUN_STARTS_PATH, RunId, RunKind, RunStart, Secret,
 };
 use futures_util::{StreamExt, stream};
-use reqwest::Method;
 use std::sync::Arc;
 
 const HOURS_PER_DAY: f64 = 24.0;
