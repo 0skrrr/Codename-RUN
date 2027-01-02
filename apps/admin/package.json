@@ -1,0 +1,13 @@
+{
+  "name": "@codename-run/admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "vite": "8.3.6"
+  }
+}
