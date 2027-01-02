@@ -8,7 +8,7 @@ pub fn run() -> tauri::Result<()> {
     let builder = tauri::Builder::default();
     #[cfg(target_os = "android")]
     let builder = builder
-        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_app_installer::init())
         .plugin(tauri_plugin_run_recorder::init());
     #[cfg(not(target_os = "android"))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());

@@ -11,6 +11,7 @@ use tauri::{AppHandle, ipc::Response};
 
 const AREA_FILE: &str = "map-area.json";
 const AREA_INFO_FILE: &str = "map-area-info.json";
+const NO_AREA: &str = "null";
 
 #[derive(Serialize, Deserialize)]
 struct SavedArea {
@@ -20,14 +21,14 @@ struct SavedArea {
 #[tauri::command(async)]
 pub fn map_area(app: AppHandle) -> Result<Response, Problem> {
     let saved = files::read_if_exists(&services(&app)?.directory.join(AREA_FILE))?;
-    Ok(Response::new(saved.unwrap_or_default()))
+    Ok(Response::new(saved.unwrap_or_else(|| NO_AREA.into())))
 }
 
 #[tauri::command(async)]
 pub fn refresh_map_area(app: AppHandle) -> Result<Response, Problem> {
     let services = services(&app)?;
     let changed = download_if_changed(&services.server, &services.directory)?;
-    Ok(Response::new(changed.unwrap_or_default()))
+    Ok(Response::new(changed.unwrap_or_else(|| NO_AREA.into())))
 }
 
 fn download_if_changed(server: &GameServer, directory: &Path) -> Result<Option<String>, Problem> {

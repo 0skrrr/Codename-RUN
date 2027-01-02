@@ -142,3 +142,26 @@ export interface MapArea {
   };
   readonly center: { readonly longitude: number; readonly latitude: number };
 }
+
+export interface RunSummary {
+  readonly runId: string;
+  readonly platform: string;
+  readonly startedAtMs: number;
+  readonly finishedAtMs: number;
+  readonly result?: RunResult;
+}
+
+export interface RunList {
+  readonly runs: readonly RunSummary[];
+  readonly next: string | null;
+}
+
+export interface Watch {
+  readonly watchId: string;
+  readonly linkedAtMs: number;
+  readonly lastUsedAtMs: number;
+}
+
+export interface WatchList {
+  readonly watches: readonly Watch[];
+}

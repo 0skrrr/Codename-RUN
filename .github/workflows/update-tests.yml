@@ -1,0 +1,74 @@
+name: Update tests
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/update-tests.yml
+      - apps/client/e2e/updates/**
+      - apps/client/plugins/app-installer/**
+      - apps/client/src-tauri/Cargo.toml
+      - apps/client/src-tauri/src/features/updates/**
+      - apps/client/src-tauri/tauri.conf.json
+      - packages/release/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_DEV_STRIP: symbols
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, windows-latest, ubuntu-24.04]
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: update-${{ matrix.runner }}
+      - name: Update the app on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf xvfb
+          xvfb-run --auto-servernum node apps/client/e2e/updates/desktop.ts
+      - name: Update the app
+        if: runner.os != 'Linux'
+        run: node apps/client/e2e/updates/desktop.ts
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: update-android
+      - run: rustup target add x86_64-linux-android
+      - name: Generate the Android project
+        working-directory: apps/client
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" pnpm tauri android init --ci --skip-targets-install
+      - name: Update the app
+        run: node apps/client/e2e/updates/android.ts

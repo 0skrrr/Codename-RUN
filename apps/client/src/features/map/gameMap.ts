@@ -100,6 +100,14 @@ export class GameMap {
     return this.#map.getBounds().toArray().flat() as unknown as Bounds;
   }
 
+  get center(): LngLat {
+    return this.#map.getCenter().toArray();
+  }
+
+  get zoom(): number {
+    return this.#map.getZoom();
+  }
+
   setTheme(theme: ModeTheme): void {
     this.#theme = theme;
     this.#colorSlots = new Map();

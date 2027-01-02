@@ -5,6 +5,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { adb, APP_ID, AppPage, killProcess, processId, screenshot, waitFor } from "./android.ts";
 
 const RECORDER = `${APP_ID}:recorder`;
+const PERMISSIONS = [
+  "ACCESS_FINE_LOCATION",
+  "ACCESS_COARSE_LOCATION",
+  "POST_NOTIFICATIONS",
+  "ACTIVITY_RECOGNITION",
+];
 const RUNS_DIRECTORY = "no_backup/runs";
 const RESULTS = new URL("results/", import.meta.url);
 const SPEED_METERS_PER_SECOND = 3;
@@ -25,7 +31,7 @@ if (!apk) throw new Error("Usage: node e2e/record-run.ts <apk>");
 mkdirSync(RESULTS, { recursive: true });
 
 adb("install", "-r", apk);
-for (const permission of ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"]) {
+for (const permission of PERMISSIONS) {
   adb("shell", "pm", "grant", APP_ID, `android.permission.${permission}`);
 }
 adb("shell", "cmd", "location", "set-location-enabled", "true");
