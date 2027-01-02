@@ -1,8 +1,9 @@
 import { getHexagonAreaAvg, getHexagonEdgeLengthAvg } from "h3-js";
 import type { Map as MapLibreMap, PointLike } from "maplibre-gl";
-import { cumulativeDistances, featureCollection, pointAlongPath, type LabFeature, type LngLat } from "./geo.ts";
+import { featureCollection, type LngLat } from "./geo.ts";
 import {
   aggregateOwnership,
+  boardResolution,
   displayResolution,
   fillTerritory,
   fullyOwned,
@@ -10,12 +11,18 @@ import {
   runFeatures,
   territoryFeatures,
   territoryOwnership,
-  tradeRouteFeatures,
   type Bounds,
 } from "./hexes.ts";
 import { addLabLayers, applyLabSettings, LAB_SOURCES, setLabData, TRADE_ROUTE_LAYERS } from "./labLayers.ts";
+import { absorbIslands } from "./islands.ts";
+import { packetFeatures, toPacketRoute, type PacketRoute } from "./packets.ts";
+import { colorPlayers, type ColoredPlayer } from "./playerColors.ts";
 import { buildRoadGraph, type RoadGraph } from "./roadGraph.ts";
-import { generateScenario, usedBandwidth, YOUR_PLAYER_ID, type Resource, type Scenario, type TradeRoute } from "./scenario.ts";
+import { generateScenario, usedBandwidth, YOUR_PLAYER_ID, type Scenario, type TradeRoute } from "./scenario.ts";
+import { terrainFeatures, type TerrainIndex } from "./terrain.ts";
+import { loadTerrainIndex, type LayerUrls } from "./terrainSource.ts";
+import { playerColorOptions, tileShape } from "./settingsOptions.ts";
+import { tradeRouteFeatures } from "./tradeHexes.ts";
 import { tradeRouteResolution, type SettingKey, type Settings } from "./settings.ts";
 
 export interface LabInfo {
@@ -47,16 +54,28 @@ const MILLISECONDS_PER_SECOND = 1_000;
 const CLICK_TOLERANCE_PIXELS = 6;
 const EXCLUDED_ROAD_KINDS: ReadonlySet<string> = new Set(["motorway", "motorway_link", "trunk", "trunk_link"]);
 const HEX_DATA_KEYS: ReadonlySet<SettingKey> = new Set(["hexGrid.resolution", "territory.growth"]);
-const TRADE_HEX_KEYS: ReadonlySet<SettingKey> = new Set(["tradeRoutes.hexFollowsGrid", "tradeRoutes.hexResolution"]);
-
-interface PacketRoute {
-  path: LngLat[];
-  cumulative: number[];
-  length: number;
-  resources: Resource[];
-}
+const TERRITORY_SHAPE_KEYS: ReadonlySet<SettingKey> = new Set([
+  "territory.smoothing",
+  "board.enabled",
+  "board.tileScale",
+  "board.tileRounding",
+]);
+const BOARD_KEYS: ReadonlySet<SettingKey> = new Set([
+  "board.enabled",
+  "board.tileScale",
+  "board.tileRounding",
+  "hexGrid.resolution",
+]);
+const TRADE_HEX_KEYS: ReadonlySet<SettingKey> = new Set([
+  "tradeRoutes.hexFollowsGrid",
+  "tradeRoutes.hexResolution",
+  "tradeRoutes.widthMode",
+  "tradeRoutes.hexScale",
+  "tradeRoutes.hexRounding",
+]);
 
 export interface TradeRouteDetails {
+  bandwidthHere: number;
   bandwidth: number;
   used: number;
   yours: number;
@@ -65,23 +84,25 @@ export interface TradeRouteDetails {
 
 export async function createLab(
   map: MapLibreMap,
-  roadsUrl: string | undefined,
+  layerUrls: LayerUrls,
   initialSettings: Settings,
   baseLayerIds: readonly string[],
   onInfo: (info: LabInfo) => void,
 ): Promise<LabController> {
   addLabLayers(map);
-  const roadLines = roadsUrl ? await loadWalkableRoads(roadsUrl) : [];
+  const roadLines = layerUrls.roads ? await loadWalkableRoads(layerUrls.roads) : [];
 
   let settings = initialSettings;
   let graph: RoadGraph | undefined;
   let graphCenterKey = "";
   let scenario: Scenario = { players: [], runs: [], tradeRoutes: [] };
+  let players: ColoredPlayer[] = [];
   let territoryHexes = 0;
   let baseOwners = new Map<string, number>();
   let territoryResolution = -1;
   let gridHidden = false;
   let packetRoutes: PacketRoute[] = [];
+  let terrain: Promise<TerrainIndex> | undefined;
 
   const center = (): LngLat => [settings["scenario.centerLongitude"], settings["scenario.centerLatitude"]];
 
@@ -97,6 +118,7 @@ export async function createLab(
       runsPerPlayer: settings["scenario.runsPerPlayer"],
       runLengthMeters: settings["scenario.runLengthKm"] * METERS_PER_KILOMETER,
       tradeRoutes: settings["scenario.tradeRoutes"],
+      bandwidthVariation: settings["scenario.bandwidthVariation"] / PERCENT,
     });
     packetRoutes = scenario.tradeRoutes.map(toPacketRoute);
   };
@@ -113,28 +135,39 @@ export async function createLab(
       territoryResolution < settings["hexGrid.resolution"]
         ? aggregateOwnership(baseOwners, territoryResolution, settings["simplify.minShare"], settings["simplify.rule"])
         : fullyOwned(baseOwners);
-    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, scenario.players));
+    setLabData(map, LAB_SOURCES.territory, territoryFeatures(owned, players, settings["territory.smoothing"], tileShape(settings)));
   };
 
   const rebuildHexData = (): void => {
     const resolution = settings["hexGrid.resolution"];
-    baseOwners = fillTerritory(
+    const filled = fillTerritory(
       territoryOwnership(scenario.runs, resolution, settings["territory.growth"]),
       center(),
       settings["scenario.areaKm"] * METERS_PER_KILOMETER,
       settings["scenario.fillPercent"] / PERCENT,
       resolution,
     );
+    baseOwners = absorbIslands(filled, settings["scenario.minIslandHexes"]);
     territoryHexes = baseOwners.size;
-    rebuildTerritory();
-    const runs = runFeatures(scenario.runs, scenario.players, resolution);
-    setLabData(map, LAB_SOURCES.runLines, runs.lines);
-    setLabData(map, LAB_SOURCES.runCells, runs.cells);
+    recolorPlayers();
     rebuildTradeRoutes();
   };
 
+  const recolorPlayers = (): void => {
+    players = colorPlayers(scenario.players, baseOwners, playerColorOptions(settings));
+    rebuildTerritory();
+    const runs = runFeatures(scenario.runs, players, settings["hexGrid.resolution"]);
+    setLabData(map, LAB_SOURCES.runLines, runs.lines);
+    setLabData(map, LAB_SOURCES.runCells, runs.cells);
+  };
+
   const rebuildTradeRoutes = (): void => {
-    const trade = tradeRouteFeatures(scenario.tradeRoutes, tradeRouteResolution(settings));
+    const trade = tradeRouteFeatures(
+      scenario.tradeRoutes,
+      tradeRouteResolution(settings),
+      settings["tradeRoutes.widthMode"] === "bandwidth",
+      { scale: settings["tradeRoutes.hexScale"], rounding: settings["tradeRoutes.hexRounding"] },
+    );
     setLabData(map, LAB_SOURCES.tradeLines, trade.lines);
     setLabData(map, LAB_SOURCES.tradeCells, trade.cells);
   };
@@ -146,6 +179,15 @@ export async function createLab(
     const grid = gridFeatures(bounds, resolution, MAX_GRID_CELLS);
     gridHidden = grid === undefined;
     setLabData(map, LAB_SOURCES.grid, grid ?? featureCollection([]));
+  };
+
+  const rebuildBoard = async (): Promise<void> => {
+    if (!settings["board.enabled"]) return;
+    terrain ??= loadTerrainIndex(layerUrls);
+    const index = await terrain;
+    const bounds = map.getBounds().toArray().flat() as Bounds;
+    const resolution = boardResolution(bounds, currentDisplayResolution(), MAX_GRID_CELLS);
+    setLabData(map, LAB_SOURCES.terrain, terrainFeatures(index, bounds, resolution, tileShape(settings)));
   };
 
   const reportInfo = (): void => {
@@ -178,11 +220,13 @@ export async function createLab(
   rebuildScenario();
   rebuildHexData();
   rebuildGrid();
+  void rebuildBoard();
   applyLabSettings(map, settings, baseLayerIds);
   reportInfo();
   map.on("moveend", () => {
     if (currentDisplayResolution() !== territoryResolution) rebuildTerritory();
     rebuildGrid();
+    void rebuildBoard();
     reportInfo();
   });
   window.requestAnimationFrame(animatePackets);
@@ -194,9 +238,11 @@ export async function createLab(
       if (scenarioChanged) rebuildScenario();
       const simplifyChanged = changedKey?.startsWith("simplify.") ?? false;
       if (scenarioChanged || (changedKey !== undefined && HEX_DATA_KEYS.has(changedKey))) rebuildHexData();
-      else if (simplifyChanged) rebuildTerritory();
+      else if (changedKey?.startsWith("colors.")) recolorPlayers();
+      else if (simplifyChanged || (changedKey !== undefined && TERRITORY_SHAPE_KEYS.has(changedKey))) rebuildTerritory();
       else if (changedKey !== undefined && TRADE_HEX_KEYS.has(changedKey)) rebuildTradeRoutes();
       if (changedKey === undefined || changedKey === "hexGrid.resolution" || simplifyChanged) rebuildGrid();
+      if (changedKey === undefined || BOARD_KEYS.has(changedKey) || simplifyChanged) void rebuildBoard();
       applyLabSettings(map, settings, baseLayerIds);
       reportInfo();
     },
@@ -204,7 +250,7 @@ export async function createLab(
       if (!settings["tradeRoutes.enabled"]) return undefined;
       const hit = map.queryRenderedFeatures(clickArea(point), { layers: [...TRADE_ROUTE_LAYERS] })[0];
       const route = scenario.tradeRoutes.find((candidate) => candidate.id === hit?.properties["routeId"]);
-      return route ? routeDetails(route) : undefined;
+      return route ? routeDetails(route, Number(hit?.properties["bandwidth"])) : undefined;
     },
     mapCenter() {
       const { lng, lat } = map.getCenter();
@@ -228,32 +274,10 @@ async function loadWalkableRoads(url: string): Promise<LngLat[][]> {
   }
 }
 
-function toPacketRoute(route: TradeRoute): PacketRoute {
-  const cumulative = cumulativeDistances(route.path);
-  return {
-    path: route.path,
-    cumulative,
-    length: cumulative[cumulative.length - 1] ?? 0,
-    resources: route.shipments.filter((shipment) => shipment.ownerId === YOUR_PLAYER_ID).map((shipment) => shipment.resource),
-  };
-}
-
-function packetFeatures(route: PacketRoute, travelled: number): LabFeature[] {
-  if (route.length === 0) return [];
-  const spacing = route.length / Math.max(1, route.resources.length);
-  return route.resources.map((resource, index) => ({
-    type: "Feature",
-    geometry: {
-      type: "Point",
-      coordinates: pointAlongPath(route.path, route.cumulative, (travelled + index * spacing) % route.length),
-    },
-    properties: { resource },
-  }));
-}
-
-function routeDetails(route: TradeRoute): TradeRouteDetails {
+function routeDetails(route: TradeRoute, bandwidthHere: number): TradeRouteDetails {
   const yours = route.shipments.filter((shipment) => shipment.ownerId === YOUR_PLAYER_ID);
   return {
+    bandwidthHere,
     bandwidth: route.bandwidth,
     used: usedBandwidth(route),
     yours: yours.reduce((sum, shipment) => sum + shipment.amount, 0),

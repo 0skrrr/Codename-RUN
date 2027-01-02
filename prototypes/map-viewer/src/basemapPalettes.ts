@@ -1,4 +1,4 @@
-export const BASE_MAP_THEMES = ["standard", "paper", "night"] as const;
+export const BASE_MAP_THEMES = ["standard", "paper", "night", "playful", "arcade"] as const;
 
 export type BaseMapTheme = (typeof BASE_MAP_THEMES)[number];
 
@@ -25,6 +25,68 @@ export interface BaseMapPalette {
   boundaryRegion: string;
   boundaryMunicipality: string;
 }
+
+export interface BoardPalette {
+  water: string;
+  forest: string;
+  green: string;
+  built: string;
+  open: string;
+  mainRoad: string;
+  minorRoad: string;
+  path: string;
+  casing: string;
+}
+
+const LIGHT_BOARD: BoardPalette = {
+  water: "#a9cfe3",
+  forest: "#b5d0aa",
+  green: "#d3e3c4",
+  built: "#dedbd5",
+  open: "#ebe9e3",
+  mainRoad: "#6d6a66",
+  minorRoad: "#8f8b85",
+  path: "#a08f78",
+  casing: "#f6f5f1",
+};
+
+export const BOARD_PALETTES: Readonly<Record<BaseMapTheme, BoardPalette>> = {
+  standard: LIGHT_BOARD,
+  paper: LIGHT_BOARD,
+  night: {
+    water: "#1d4a6b",
+    forest: "#1d4034",
+    green: "#2b4a38",
+    built: "#3a4150",
+    open: "#2c333f",
+    mainRoad: "#b4bdca",
+    minorRoad: "#98a3b3",
+    path: "#c3cad5",
+    casing: "#10141b",
+  },
+  playful: {
+    water: "#8fd3f2",
+    forest: "#bcdca6",
+    green: "#dcecc4",
+    built: "#ece8dd",
+    open: "#f5f2e7",
+    mainRoad: "#ffffff",
+    minorRoad: "#ffffff",
+    path: "#ffffff",
+    casing: "#d6cfbf",
+  },
+  arcade: {
+    water: "#1d4f7c",
+    forest: "#1d3a44",
+    green: "#213f49",
+    built: "#262b4a",
+    open: "#222745",
+    mainRoad: "#7f88b8",
+    minorRoad: "#4d5585",
+    path: "#4d5585",
+    casing: "#171a33",
+  },
+};
 
 export const BASE_MAP_PALETTES: Readonly<Record<BaseMapTheme, BaseMapPalette>> = {
   standard: {
@@ -95,5 +157,51 @@ export const BASE_MAP_PALETTES: Readonly<Record<BaseMapTheme, BaseMapPalette>> =
     buildingOutline: "#333842",
     boundaryRegion: "#585170",
     boundaryMunicipality: "#3c384a",
+  },
+  playful: {
+    background: "#fffdf6",
+    forest: "#bfe8b0",
+    grass: "#dcf3c4",
+    farmland: "#f6efcb",
+    residential: "#f1e9dd",
+    industrial: "#ece2f2",
+    cemetery: "#cde8c8",
+    park: "#c9f0b4",
+    landcoverOther: "#f4eedd",
+    water: "#8fdcff",
+    railway: "#b3a8c9",
+    roadMajor: "#ffc94d",
+    roadSecondary: "#ffe59a",
+    roadMinor: "#ffffff",
+    roadCasing: "#d9cdbd",
+    path: "#f2a65e",
+    track: "#d9b98a",
+    building: "#e6d9c8",
+    buildingOutline: "#d3c3ae",
+    boundaryRegion: "#a68be0",
+    boundaryMunicipality: "#cdbfea",
+  },
+  arcade: {
+    background: "#171a33",
+    forest: "#24524f",
+    grass: "#2f6354",
+    farmland: "#2d3157",
+    residential: "#2f2956",
+    industrial: "#3b2c5e",
+    cemetery: "#294f4e",
+    park: "#2f6a55",
+    landcoverOther: "#2c2750",
+    water: "#1f5fa8",
+    railway: "#6e62a3",
+    roadMajor: "#8a7bd0",
+    roadSecondary: "#6f62b0",
+    roadMinor: "#574b92",
+    roadCasing: "#1a1438",
+    path: "#6a5ea6",
+    track: "#5d5180",
+    building: "#43397a",
+    buildingOutline: "#554a90",
+    boundaryRegion: "#9a7bf5",
+    boundaryMunicipality: "#5f4f9c",
   },
 };

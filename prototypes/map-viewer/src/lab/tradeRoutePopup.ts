@@ -14,6 +14,7 @@ function popupContent(details: TradeRouteDetails): HTMLElement {
   container.className = "trade-popup";
   const list = document.createElement("dl");
   list.append(
+    ...row(t("lab.tradeRoute.bandwidthHere"), t("lab.tradeRoute.perHour", { amount: details.bandwidthHere })),
     ...row(t("lab.tradeRoute.bandwidth"), t("lab.tradeRoute.perHour", { amount: details.bandwidth })),
     ...row(t("lab.tradeRoute.used"), t("lab.tradeRoute.usedValue", { amount: details.used, percent: usedPercent })),
     ...row(t("lab.tradeRoute.yours"), t("lab.tradeRoute.perHour", { amount: details.yours })),
