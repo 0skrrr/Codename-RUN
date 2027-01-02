@@ -18,13 +18,34 @@ impl ApiError {
 
     fn status(&self) -> StatusCode {
         match self.0 {
-            ErrorCode::InvalidRequest => StatusCode::BAD_REQUEST,
-            ErrorCode::Unauthorized => StatusCode::UNAUTHORIZED,
-            ErrorCode::RunNotFound => StatusCode::NOT_FOUND,
-            ErrorCode::RunConflict => StatusCode::CONFLICT,
-            ErrorCode::RunDeleted => StatusCode::GONE,
+            ErrorCode::InvalidRequest
+            | ErrorCode::InvalidName
+            | ErrorCode::WeakPassword
+            | ErrorCode::AreaTooLarge
+            | ErrorCode::ShipmentTooSmall => StatusCode::BAD_REQUEST,
+            ErrorCode::Unauthorized | ErrorCode::WrongCredentials => StatusCode::UNAUTHORIZED,
+            ErrorCode::PlayerStorageFull
+            | ErrorCode::NotYourHex
+            | ErrorCode::FeatureDisabled
+            | ErrorCode::InPrivateZone => StatusCode::FORBIDDEN,
+            ErrorCode::RunNotFound
+            | ErrorCode::PlayerNotFound
+            | ErrorCode::HexNotFound
+            | ErrorCode::RouteNotFound => StatusCode::NOT_FOUND,
+            ErrorCode::RunConflict
+            | ErrorCode::NameTaken
+            | ErrorCode::AccountExists
+            | ErrorCode::AccountNeeded
+            | ErrorCode::TooFewHexes
+            | ErrorCode::TooEarly
+            | ErrorCode::BaseNeeded
+            | ErrorCode::NotEnoughGoods
+            | ErrorCode::OverCapacity
+            | ErrorCode::NoHolidayLeft => StatusCode::CONFLICT,
+            ErrorCode::RunDeleted | ErrorCode::LinkExpired => StatusCode::GONE,
             ErrorCode::RunTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            ErrorCode::PlayerStorageFull => StatusCode::FORBIDDEN,
+            ErrorCode::UpdateRequired => StatusCode::UPGRADE_REQUIRED,
+            ErrorCode::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
             ErrorCode::Unavailable | ErrorCode::Unknown => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
