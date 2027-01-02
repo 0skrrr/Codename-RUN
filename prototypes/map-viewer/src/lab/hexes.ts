@@ -2,6 +2,7 @@ import {
   cellsToMultiPolygon,
   cellToBoundary,
   cellToChildrenSize,
+  cellToLatLng,
   cellToParent,
   getHexagonEdgeLengthAvg,
   getResolution,
@@ -12,7 +13,9 @@ import {
   polygonToCells,
 } from "h3-js";
 import { featureCollection, type LabFeature, type LabFeatureCollection, type LngLat } from "./geo.ts";
-import type { Player, Run, TradeRoute } from "./scenario.ts";
+import type { ColoredPlayer } from "./playerColors.ts";
+import { FULL_TILE, smoothRing, tileRing, type TileShape } from "./shapes.ts";
+import type { Run } from "./scenario.ts";
 
 export type Bounds = [west: number, south: number, east: number, north: number];
 
@@ -131,31 +134,44 @@ export function displayResolution(
   return resolution;
 }
 
-export function territoryFeatures(owned: ReadonlyMap<string, OwnedCell>, players: readonly Player[]): LabFeatureCollection {
+export function territoryFeatures(
+  owned: ReadonlyMap<string, OwnedCell>,
+  players: readonly ColoredPlayer[],
+  smoothing = 0,
+  shape: TileShape = FULL_TILE,
+): LabFeatureCollection {
   const features: LabFeature[] = [];
   const cellsByPlayer = new Map<number, string[]>();
   for (const [cell, { playerId, share }] of owned) {
     const player = players[playerId];
     if (!player) continue;
-    features.push(cellFeature(cell, { shape: "cell", color: player.color, heightFactor: player.heightFactor, share }));
+    features.push(cellFeature(cell, { shape: "cell", ...playerProperties(player), share }, shape));
     const playerCells = cellsByPlayer.get(playerId);
     if (playerCells) playerCells.push(cell);
     else cellsByPlayer.set(playerId, [cell]);
   }
   for (const [playerId, cells] of cellsByPlayer) {
-    const player = players[playerId] as Player;
+    const player = players[playerId] as ColoredPlayer;
     features.push({
       type: "Feature",
-      geometry: { type: "MultiPolygon", coordinates: cellsToMultiPolygon(cells, true) as LngLat[][][] },
-      properties: { shape: "merged", color: player.color, heightFactor: player.heightFactor },
+      geometry: { type: "MultiPolygon", coordinates: smoothAreas(cellsToMultiPolygon(cells, true) as LngLat[][][], smoothing) },
+      properties: { shape: "merged", ...playerProperties(player) },
     });
   }
   return featureCollection(features);
 }
 
+function smoothAreas(areas: LngLat[][][], passes: number): LngLat[][][] {
+  return passes === 0 ? areas : areas.map((rings) => rings.map((ring) => smoothRing(ring, passes)));
+}
+
+function playerProperties({ color, borderColor, borderScale, opacity, heightFactor }: ColoredPlayer): LabFeature["properties"] {
+  return { color, borderColor, borderScale, opacity, heightFactor };
+}
+
 export function runFeatures(
   runs: readonly Run[],
-  players: readonly Player[],
+  players: readonly ColoredPlayer[],
   resolution: number,
 ): { lines: LabFeatureCollection; cells: LabFeatureCollection } {
   const lines: LabFeature[] = [];
@@ -164,20 +180,6 @@ export function runFeatures(
     const color = players[run.playerId]?.color ?? "#000000";
     lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: run.path }, properties: { color } });
     for (const cell of new Set(pathCells(run.path, resolution))) cells.push(cellFeature(cell, { color }));
-  }
-  return { lines: featureCollection(lines), cells: featureCollection(cells) };
-}
-
-export function tradeRouteFeatures(
-  routes: readonly TradeRoute[],
-  resolution: number,
-): { lines: LabFeatureCollection; cells: LabFeatureCollection } {
-  const lines: LabFeature[] = [];
-  const cells: LabFeature[] = [];
-  for (const route of routes) {
-    const properties = { routeId: route.id, bandwidth: route.bandwidth, share: route.bandwidthShare };
-    lines.push({ type: "Feature", geometry: { type: "LineString", coordinates: route.path }, properties });
-    for (const cell of new Set(pathCells(route.path, resolution))) cells.push(cellFeature(cell, properties));
   }
   return { lines: featureCollection(lines), cells: featureCollection(cells) };
 }
@@ -209,6 +211,12 @@ export function estimatedCellCount([west, south, east, north]: Bounds, resolutio
   return (widthKm * heightKm) / getHexagonAreaAvg(resolution, "km2");
 }
 
+export function boardResolution(bounds: Bounds, preferred: number, maxCells: number): number {
+  let resolution = preferred;
+  while (resolution > COARSEST_RESOLUTION && estimatedCellCount(bounds, resolution) > maxCells) resolution--;
+  return resolution;
+}
+
 function connectingCells(from: string, to: string): string[] {
   try {
     return gridPathCells(from, to).slice(1);
@@ -229,12 +237,8 @@ function strongestPlayer(scores: ReadonlyMap<number, number>): number {
   return best;
 }
 
-function cellFeature(cell: string, properties: Record<string, string | number>): LabFeature {
-  return {
-    type: "Feature",
-    geometry: { type: "Polygon", coordinates: [cellToBoundary(cell, true) as LngLat[]] },
-    properties,
-  };
+export function cellFeature(cell: string, properties: Record<string, string | number>, shape: TileShape = FULL_TILE): LabFeature {
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [tileRing(cell, shape)] }, properties };
 }
 
 export function playAreaCells(center: LngLat, radiusMeters: number, resolution: number): string[] {

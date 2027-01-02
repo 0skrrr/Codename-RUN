@@ -5,7 +5,7 @@ import { formatDistance, formatDuration, formatPace } from "./format.ts";
 import { showPastRuns } from "./pastRunsList.ts";
 import { runErrorKey, runView } from "./runView.ts";
 import { keepUploading, uploadWaitingRuns } from "./uploads.ts";
-import type { RunStats, RunStatus } from "./types.ts";
+import type { RunPhase, RunStats, RunStatus } from "./types.ts";
 
 const REFRESH_INTERVAL_MS = 1000;
 
@@ -18,8 +18,13 @@ const finishButton = requiredElement<HTMLButtonElement>("run-finish");
 const batteryHelp = requiredElement("run-battery");
 const buttons = [recordButton, pauseButton, finishButton];
 
+let shownPhase: RunPhase = "idle";
 let isActing = false;
 let isRefreshing = false;
+
+export function isRunActive(): boolean {
+  return shownPhase === "recording" || shownPhase === "paused";
+}
 
 export async function startRunScreen(): Promise<void> {
   const status = await firstStatus();
@@ -89,6 +94,7 @@ async function finish(): Promise<void> {
 }
 
 function show(status: RunStatus): void {
+  shownPhase = status.phase;
   const view = runView(status);
   setText(phase, t(view.phaseKey));
   setText(recordButton, t(view.recordKey));

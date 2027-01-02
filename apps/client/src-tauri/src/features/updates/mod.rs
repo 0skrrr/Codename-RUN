@@ -2,8 +2,11 @@
 mod android;
 #[cfg(not(target_os = "android"))]
 mod desktop;
+#[cfg(any(target_os = "android", test))]
+mod download;
 mod error;
 mod http;
+mod progress;
 mod server;
 
 #[cfg(target_os = "android")]
@@ -13,9 +16,10 @@ use desktop as installer;
 
 use codename_run_api_contract::CompatibilityResponse;
 use error::UpdateError;
+use progress::{DownloadProgress, ProgressReporter};
 use semver::Version;
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, ipc::Channel};
 
 #[derive(Debug, Serialize)]
 pub struct AvailableUpdate {
@@ -38,6 +42,9 @@ pub async fn find_update(app: AppHandle) -> Result<Option<AvailableUpdate>, Upda
 }
 
 #[tauri::command]
-pub async fn install_update(app: AppHandle) -> Result<(), UpdateError> {
-    installer::install_update(&app).await
+pub async fn install_update(
+    app: AppHandle,
+    on_progress: Channel<DownloadProgress>,
+) -> Result<(), UpdateError> {
+    installer::install_update(&app, ProgressReporter::new(on_progress)).await
 }

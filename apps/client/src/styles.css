@@ -23,8 +23,7 @@ main {
   padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
 }
 
-section:not([hidden]),
-footer {
+section:not([hidden]) {
   display: grid;
   gap: 0.75rem;
 }
@@ -120,7 +119,7 @@ p:empty {
   font-variant-numeric: tabular-nums;
 }
 
-footer {
+#update-settings {
   color: var(--muted);
   font-size: 0.9rem;
 }

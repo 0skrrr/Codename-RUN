@@ -1,19 +1,23 @@
 # Runs
 
-Status: recording on Android and storing finished runs work, but recording has not been tried on a real Galaxy phone yet. Everything the game does with them is an idea. Every game action starts with a real run (or ride).
+Status: recording, storing and scoring runs work, but recording has not been tried on a real Galaxy phone yet.
 
-## Behaviour
-- Before starting, the player picks a run type: **Territory Run** (capture hexes) or **Trade Route Run** (build a trade route instead).
-- The app records the GPS track, including offline.
-- When the run ends, the track is uploaded and the server decides what it earned.
+## From a run to the map
+1. The player picks an activity (`run` or `ride`) and a kind: `territory` captures [hexes](territory.md), `tradeRoute` builds a [trade route](trade-routes.md) instead.
+2. The phone records, also offline. If it is online at the start, it asks `POST /v1/run-starts` for a start code and sends it with the run.
+3. After the upload the server [checks](anti-cheat.md) the run and changes the map in the same request, or within a minute when that fails.
+4. `GET /v1/runs/{runId}/result` tells what the run earned. The run list has the same in `result`.
 
-## Rules
-- The server is authoritative. Tracks are checked for impossible speed, teleport jumps and mock-location flags before anything is awarded.
-- Cycling vs running: open question whether they earn the same.
+**The server decides everything.** It calculates the distance itself and ignores anything the app might claim.
 
-## Open questions
-- Minimum run length to count?
-- Separate rules or balance for cycling?
+| Result | Meaning |
+|---|---|
+| `processing` | Not scored yet |
+| `counted` | The map changed |
+| `held` | An admin decides. The map has not changed |
+| `rejected` | Counts for nothing. `reason` says why |
+
+Runs of the first release, stored before scoring existed, are scored when the server is updated. They count as runs, with the time they were uploaded.
 
 ## Recording on the phone
 Only the Android app records. The computer apps hide the recording screen.
@@ -70,6 +74,8 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
   "appVersion": "0.0.1",
   "startedAtMs": 1798700000000,
   "finishedAtMs": 1798700010000,
+  "activity": "run",
+  "kind": "territory",
   "segments": [{
     "startedAtMs": 1798700000000,
     "endedAtMs": 1798700010000,
@@ -83,6 +89,7 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
       "altitudeAccuracyMeters": 2.0,
       "speedMetersPerSecond": 3.1,
       "bearingDegrees": 90.5,
+      "stepsPerMinute": 165,
       "isMock": false
     }]
   }]
@@ -94,7 +101,8 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
 - Points are raw. Inaccurate and mocked points are sent too, because the server must see them.
 - A value the phone does not know is left out. Only `recordedAtMs`, `latitude`, `longitude` and `isMock` are required in a point.
 - `platform` and `appVersion` describe the app that recorded the run, not the one that uploads it.
-- Activity, run type, steps and distance are missing on purpose. The first two depend on open rules, and the server will calculate distance itself.
+- `activity`, `kind` and `startCode` of the run, and `stepsPerMinute` of a point, are optional. Without them a run counts as a territory run on foot with unknown steps.
+- Distance is missing on purpose, because the server calculates it.
 - **Changing the format:** the server rejects unknown fields, so deploy a server that knows a new optional field before an app sends it. Any other change needs a new `formatVersion`, and the server must keep reading the old ones.
 
 ## API
@@ -105,7 +113,9 @@ The app and the server share `FinishedRun` in `packages/api-contract/src/runs.rs
 | `PUT /v1/runs/{runId}` | `201` stored, `200` already stored |
 | `GET /v1/runs` | 50 runs without their points, newest start first. `next` is the value for `?before=` on the next page, or `null` |
 | `GET /v1/runs/{runId}` | The recording, byte for byte as it was uploaded |
-| `DELETE /v1/runs/{runId}` | `204`, also when repeated |
+| `DELETE /v1/runs/{runId}` | `204`, also when repeated. Captured hexes stay |
+| `GET /v1/runs/{runId}/result` | What the run earned |
+| `POST /v1/run-starts` | A start code |
 
 Errors are `{"code": "…"}`:
 
@@ -132,7 +142,7 @@ A run has at most 100,000 points (about 27 hours at one per second) and 32 MiB. 
 - PostgreSQL, tables `players`, `runs` and `deleted_runs`. Migrations are in `apps/api/db/migrations`, each with a file that undoes it, and run when the server first reaches the database.
 - `original_recording` is the uploaded file itself. The other columns are read from it for the list.
 - Without `DATABASE_URL`, or while the database is down, the server still starts and answers the version and health checks. Run requests get a `503`.
-- No PostGIS column yet, because nothing asks a geographic question. It can be filled from the recordings later.
+- Scoring results are in `run_results`, one row per run.
 - **Not decided:** how long recordings are kept. They show where a player lives. For now they stay until the player deletes them.
 
 ## Run it locally
