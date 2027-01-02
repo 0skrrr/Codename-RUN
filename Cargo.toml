@@ -5,6 +5,7 @@ members = [
     "apps/client/plugins/run-recorder",
     "apps/client/src-tauri",
     "packages/api-contract",
+    "packages/game-rules",
     "packages/live-settings",
     "packages/run-recorder",
 ]
@@ -17,6 +18,7 @@ publish = false
 
 [workspace.dependencies]
 codename-run-api-contract = { path = "packages/api-contract" }
+codename-run-game-rules = { path = "packages/game-rules" }
 codename-run-live-settings = { path = "packages/live-settings" }
 codename-run-recorder = { path = "packages/run-recorder" }
 semver = { version = "1.0.28", features = ["serde"] }
