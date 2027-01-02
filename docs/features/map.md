@@ -70,6 +70,19 @@ node packages/osm/src/cli/convert.ts packages/osm/test/fixtures/small-town.osm d
 - **MapLibre worker in Vite:** MapLibre runs a web worker from a separate file. Vite's dependency pre-bundling breaks the path to it, so `maplibre-gl` is excluded from pre-bundling, and the worker URL is set explicitly so production builds include the file.
 - **Production builds copy the data.** `vite build` copies `data/geojson/` into the build output. That's fine for the prototype; a real app would serve map data from the API or tiles.
 
+## App view
+`http://localhost:5173/app.html` (linked from the hex lab) shows the real app's map in the prototype. It can't drift from the app, because nothing is copied:
+
+- It **draws with the app's own code**: `GameMap`, `applyTheme` and the API types from `apps/client`.
+- **Colours, looks and limits come from the [live settings](live-settings.md) catalog**, and so do the demo's game numbers.
+- The ground is the packed Zlín file the server sends to the app, so this page needs no converted map data.
+
+Every look setting the admin panel has can be changed here for light and dark. **Copy my changes** puts the changed settings on the clipboard under the same keys, ready for the admin panel or the catalog. Changes stay in this browser and never reach players.
+
+The **demo town** is made up. Players run loops on real streets, and `src/app/capture.ts` repeats the server's rules: a pass claims a free hex, strengthens your own, or wears a rival's down; a closed loop claims only free hexes inside. Fading, rides and pauses are left out. Strategic points are only roughly placed. If the capture rules on the server change, change `capture.ts` too.
+
+Use the app view to judge what players will see, and the hex lab to try ideas the app can't do yet.
+
 ## Hex lab
 
 The viewer's **Hex lab** panel is for deciding how the game should look. Every visual choice is a setting you can flip while looking at real Zlín streets:

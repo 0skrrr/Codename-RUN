@@ -8,6 +8,8 @@ const presetsDirectory = fileURLToPath(new URL("./presets", import.meta.url));
 
 export default defineConfig({
   publicDir: geojsonDirectory,
+  assetsInclude: ["**/*.json.gz"],
+  build: { rolldownOptions: { input: ["index.html", "app.html"] } },
   server: { fs: { allow: [repositoryRoot] } },
   optimizeDeps: { exclude: ["maplibre-gl"] },
   plugins: [presetsPlugin(presetsDirectory)],
