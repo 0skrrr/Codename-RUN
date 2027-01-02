@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - .github/**
+      - apps/admin/**
       - apps/api/**
       - apps/client/**
       - apps/garmin/**
       - locales/**
       - packages/api-contract/**
+      - packages/live-settings/**
       - packages/run-recorder/**
       - Cargo.*
       - pnpm-lock.yaml
@@ -172,6 +174,7 @@ jobs:
         with:
           rust-cache-key: server
       - run: rustup target add "$TARGET"
+      - run: pnpm --filter @codename-run/admin build
       - run: cargo build --release --locked --package codename-run-api --target "$TARGET"
       - run: |
           mkdir release-assets
