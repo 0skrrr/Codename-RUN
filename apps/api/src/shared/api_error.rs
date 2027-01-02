@@ -20,7 +20,7 @@ impl ApiError {
         match self.0 {
             ErrorCode::InvalidRequest => StatusCode::BAD_REQUEST,
             ErrorCode::Unauthorized => StatusCode::UNAUTHORIZED,
-            ErrorCode::RunNotFound => StatusCode::NOT_FOUND,
+            ErrorCode::RunNotFound | ErrorCode::MapAreaNotFound => StatusCode::NOT_FOUND,
             ErrorCode::RunConflict => StatusCode::CONFLICT,
             ErrorCode::RunDeleted => StatusCode::GONE,
             ErrorCode::RunTooLarge => StatusCode::PAYLOAD_TOO_LARGE,

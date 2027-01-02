@@ -1,8 +1,12 @@
 mod errors;
+mod map;
 mod players;
 mod runs;
 
 pub use errors::{ErrorCode, ErrorResponse};
+pub use map::{
+    MAP_AREA_PATH, MAP_AREAS_PATH, MapArea, MapAreaList, MapBounds, MapPosition, map_area_path,
+};
 pub use players::{PLAYERS_PATH, PlayerId, RegisteredPlayer};
 pub use runs::{
     FinishedRun, ListRunsQuery, MAX_RUN_BYTES, MAX_RUN_POINTS, RUN_FORMAT_VERSION, RUN_PATH,
