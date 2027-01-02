@@ -9,6 +9,7 @@ class LinkRequest {
         STATE_LINKED,
         STATE_EXPIRED,
         STATE_OFFLINE,
+        STATE_UPDATE_REQUIRED,
     }
 
     private const LINKS_PATH = "/v1/watch-links";
@@ -45,7 +46,7 @@ class LinkRequest {
             return;
         }
         if (!(answer instanceof Dictionary) || status < Server.STATUS_OK || status >= Server.STATUS_BAD_REQUEST) {
-            changeState(STATE_OFFLINE);
+            changeState(status == Server.STATUS_UPDATE_REQUIRED ? STATE_UPDATE_REQUIRED : STATE_OFFLINE);
             return;
         }
         code = answer["code"] as String;

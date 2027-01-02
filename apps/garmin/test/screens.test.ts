@@ -63,6 +63,14 @@ describe("linking", () => {
     assert.ok(watch.texts().includes("K7PM2QX"));
   });
 
+  it("asks for an update when the server refuses this version", () => {
+    const { watch } = openWatch();
+    watch.openMenu();
+    watch.choose("Link watch");
+    watch.answerNext(() => ({ status: 426, content: { code: "updateRequired" } }));
+    assert.deepEqual(watch.texts(), ["Update this app in the", "Connect IQ store"]);
+  });
+
   it("stops asking when the screen is left", () => {
     const { watch, server } = openWatch();
     watch.openMenu();
@@ -94,7 +102,14 @@ describe("results", () => {
   }
 
   it("counts claimed, encircled and taken hexes", () => {
-    assert.deepEqual(resultTexts({}), ["Run counted", "17", "new hexes", "Taken from others: 2", "Strengthened: 3"]);
+    assert.deepEqual(resultTexts({}), [
+      "Run counted",
+      "17",
+      "new hexes",
+      "Taken from others: 2",
+      "Strengthened: 3",
+      "Rivals weakened: 4",
+    ]);
   });
 
   it("explains runs that did not count", () => {

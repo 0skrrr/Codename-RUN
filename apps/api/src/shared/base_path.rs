@@ -11,6 +11,10 @@ impl BasePath {
             None => routes,
         }
     }
+
+    pub fn absolute(&self, path: &str) -> String {
+        format!("{}{path}", self.0.as_deref().unwrap_or_default())
+    }
 }
 
 impl FromStr for BasePath {

@@ -39,6 +39,9 @@ class LinkView extends WatchUi.View {
                 screen.addText(Rez.Strings.LinkExpired, TextScreen.ROLE_WARNING);
                 screen.addText(Rez.Strings.StartToRetry, TextScreen.ROLE_MUTED);
                 break;
+            case LinkRequest.STATE_UPDATE_REQUIRED:
+                screen.addText(Rez.Strings.UpdateRequired, TextScreen.ROLE_WARNING);
+                break;
             default:
                 screen.addText(Rez.Strings.PhoneNeeded, TextScreen.ROLE_WARNING);
                 screen.addText(Rez.Strings.StartToRetry, TextScreen.ROLE_MUTED);

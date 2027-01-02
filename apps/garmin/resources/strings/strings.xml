@@ -23,6 +23,8 @@
   <string id="LinkDone">Linked</string>
   <string id="LinkExpired">The code expired</string>
   <string id="PhoneNeeded">No connection.\nIs your phone nearby?</string>
+  <string id="UpdateRequired">Update this app in the\nConnect IQ store</string>
+  <string id="WeakenedHexes">Rivals weakened: $1$</string>
   <string id="StartToRetry">START: try again</string>
   <string id="SendNow">Send now</string>
   <string id="LatestResult">Latest result</string>

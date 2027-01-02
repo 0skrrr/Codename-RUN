@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used)]
 
 use codename_run_live_settings::{
-    AppConfig, Catalog, LiveSettings, ProblemCode, SettingsDocument, TextCatalog, WatchConfig,
+    AppConfig, Catalog, LiveSettings, Look, ProblemCode, SettingsDocument, TextCatalog, WatchConfig,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -27,6 +27,18 @@ fn problem_codes(value: Value) -> Vec<(String, ProblemCode)> {
 #[test]
 fn built_in_values_have_no_problems() {
     assert_eq!(problem_codes(json!({})), []);
+}
+
+#[test]
+fn every_ready_made_look_can_be_published() {
+    for look in Look::built_in().unwrap() {
+        assert_eq!(
+            problem_codes(json!({"settings": look.settings})),
+            [],
+            "{}",
+            look.id
+        );
+    }
 }
 
 #[test]
@@ -97,7 +109,7 @@ fn refuses_text_that_is_hard_to_read() {
 #[test]
 fn refuses_reversed_sizes_and_messages_without_text() {
     let problems = problem_codes(json!({"settings": {
-        "theme.dark.map.trade.minSize": 20,
+        "theme.dark.map.trade.minSize": 0.95,
         "app.maintenance.isOn": true,
         "app.maintenance.text": {"en": "Back soon", "cs": ""}
     }}));

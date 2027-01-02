@@ -34,6 +34,7 @@ class ResultView extends WatchUi.View {
         }
         addCount(screen, Rez.Strings.TakenHexes, count(result, "takenHexes"));
         addCount(screen, Rez.Strings.StrengthenedHexes, count(result, "strengthenedHexes"));
+        addCount(screen, Rez.Strings.WeakenedHexes, count(result, "weakenedHexes"));
     }
 
     private function addCount(screen as TextScreen, template as ResourceId, value as Number) as Void {

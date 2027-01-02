@@ -33,6 +33,7 @@ Both can be repeated. Always `200` with a JSON body, because Garmin's library re
 | 400, 413 | Keeps the run, marks it refused and sends the next one. The player can send again or delete it |
 | 401 | Unlinks itself and keeps the runs |
 | 409 | The server misses a part: sends all parts again, once |
+| 426 | Only for linking and results: the screen asks for an update. Runs are still accepted from old versions |
 | 410 | The player deleted the run, so the watch deletes it too |
 | anything else | Tries again later |
 

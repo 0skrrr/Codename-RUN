@@ -104,7 +104,7 @@
         { "name": "runMaxKmh", "kind": "integer", "min": 5, "max": 60, "step": 1, "unit": "km/h", "default": 25 },
         { "name": "rideMaxKmh", "kind": "integer", "min": 10, "max": 150, "step": 1, "unit": "km/h", "default": 65 },
         { "name": "jumpKmh", "kind": "integer", "min": 50, "max": 1000, "step": 10, "unit": "km/h", "default": 150 },
-        { "name": "maxGapSeconds", "kind": "integer", "min": 5, "max": 600, "step": 5, "unit": "s", "default": 30 },
+        { "name": "maxGapSeconds", "kind": "integer", "min": 15, "max": 600, "step": 5, "unit": "s", "default": 30 },
         { "name": "fastPercentToHold", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 20 },
         { "name": "fastPercentToReject", "kind": "integer", "min": 1, "max": 100, "step": 1, "unit": "%", "default": 50 },
         { "name": "unlikelyRunKmh", "kind": "integer", "min": 8, "max": 40, "step": 1, "unit": "km/h", "default": 18 },

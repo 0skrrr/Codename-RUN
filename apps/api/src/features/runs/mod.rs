@@ -1,14 +1,19 @@
 mod handlers;
+mod starts;
 mod storage;
-pub use storage::NewRun;
+
+pub use handlers::store_and_score;
+pub use storage::{NewRun, Upload};
 
 use crate::shared::database::Database;
 use axum::{
     Router,
     extract::DefaultBodyLimit,
-    routing::{get, put},
+    routing::{get, post, put},
 };
-use codename_run_api_contract::{MAX_RUN_BYTES, RUN_PATH, RUNS_PATH};
+use codename_run_api_contract::{
+    MAX_RUN_BYTES, RUN_PATH, RUN_RESULT_PATH, RUN_STARTS_PATH, RUNS_PATH,
+};
 use tower::limit::GlobalConcurrencyLimitLayer;
 
 const MAX_RECORDINGS_IN_MEMORY: usize = 2;
@@ -25,12 +30,9 @@ pub fn routes(database: Database) -> Router {
         .with_state(database)
 }
 
-pub async fn store_and_score(
-    database: &Database,
-    player_id: codename_run_api_contract::PlayerId,
-    run_id: codename_run_api_contract::RunId,
-    new_run: NewRun,
-) -> Result<(), crate::shared::api_error::ApiError> {
-    storage::save(database.pool().await?, player_id, run_id, &new_run).await?;
-    Ok(())
+pub fn game_routes(database: Database) -> Router {
+    Router::new()
+        .route(RUN_RESULT_PATH, get(handlers::read_run_result))
+        .route(RUN_STARTS_PATH, post(starts::start_run))
+        .with_state(database)
 }

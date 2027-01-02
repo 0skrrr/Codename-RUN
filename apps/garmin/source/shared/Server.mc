@@ -12,6 +12,7 @@ module Server {
     const STATUS_CONFLICT = 409;
     const STATUS_GONE = 410;
     const STATUS_TOO_LARGE = 413;
+    const STATUS_UPDATE_REQUIRED = 426;
 
     const CLIENT_HEADER = "x-codename-run-client";
     const CLIENT_NAME = "garmin/";

@@ -22,6 +22,8 @@
   <string id="LinkDone">Propojeno</string>
   <string id="LinkExpired">Kód vypršel</string>
   <string id="PhoneNeeded">Není spojení.\nMáš mobil u sebe?</string>
+  <string id="UpdateRequired">Aktualizuj aplikaci\nv obchodě Connect IQ</string>
+  <string id="WeakenedHexes">Soupeři oslabeni: $1$</string>
   <string id="StartToRetry">START: zkusit znovu</string>
   <string id="SendNow">Odeslat teď</string>
   <string id="LatestResult">Poslední výsledek</string>

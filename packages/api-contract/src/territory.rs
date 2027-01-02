@@ -11,7 +11,7 @@ pub const REPORTS_PATH: &str = "/v1/reports";
 
 pub const HEX_RESOLUTION: u8 = 11;
 pub const TERRITORY_RESOLUTIONS: [u8; 3] = [7, 9, HEX_RESOLUTION];
-pub const MAX_TERRITORY_BOX_DEGREES: [f64; 3] = [20.0, 3.0, 0.4];
+pub const MAX_TERRITORY_BOX_DEGREES: [f64; 3] = [20.0, 3.0, 0.25];
 
 pub fn hex_path(hex: &str) -> String {
     format!("/v1/hexes/{hex}")

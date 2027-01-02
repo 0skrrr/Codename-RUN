@@ -14,6 +14,7 @@ const COUNTED_RESULT = {
   loopHexes: 5,
   takenHexes: 2,
   strengthenedHexes: 3,
+  weakenedHexes: 4,
   tradeRouteId: null,
 };
 

@@ -1,3 +1,7 @@
+mod client_check;
+
+pub use client_check::for_supported_clients;
+
 use axum::{
     Json,
     extract::{Query, State},

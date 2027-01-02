@@ -1,7 +1,7 @@
 use super::{assembly::assemble, storage, track_part::TrackPart};
 use crate::{
     features::{
-        players::AuthenticatedPlayer,
+        players::RunSender,
         runs::{self, NewRun},
     },
     shared::{api_error::ApiError, database::Database},
@@ -22,7 +22,7 @@ use serde::de::DeserializeOwned;
 
 pub async fn receive_part(
     State(database): State<Database>,
-    AuthenticatedPlayer(player_id): AuthenticatedPlayer,
+    RunSender(player_id): RunSender,
     path: Result<Path<(RunId, u16)>, PathRejection>,
     body: Result<Bytes, BytesRejection>,
 ) -> Result<Json<Received>, ApiError> {
@@ -40,7 +40,7 @@ pub async fn receive_part(
 
 pub async fn finish_run(
     State(database): State<Database>,
-    AuthenticatedPlayer(player_id): AuthenticatedPlayer,
+    RunSender(player_id): RunSender,
     run_id: Result<Path<RunId>, PathRejection>,
     body: Result<Bytes, BytesRejection>,
 ) -> Result<Json<Received>, ApiError> {
